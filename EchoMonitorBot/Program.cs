@@ -419,7 +419,12 @@ public static class Program
                         DiscordGateway.MakeButton("Warp to Defend", "em:warp_defend", 4),
                         DiscordGateway.MakeButton("Dismiss", "em:dismiss", 2))
                 };
-                await _discord.PostChannelMessageAsync(embed, components, ct);
+                await _discord.PostChannelMessageAsync(
+                    embed,
+                    components,
+                    ct,
+                    contentText: _config.FormatSiegeMentions(),
+                    allowedUserMentionIds: _config.SiegeMentionUserIds);
             }
             else if (string.Equals(type, "OutpostStorageFull", StringComparison.OrdinalIgnoreCase))
             {

@@ -392,12 +392,30 @@ public sealed class DiscordGateway : IDisposable
         }
     };
 
-    public async Task PostChannelMessageAsync(JsonObject embed, JsonArray? components = null, CancellationToken ct = default)
+    public async Task PostChannelMessageAsync(
+        JsonObject embed,
+        JsonArray? components = null,
+        CancellationToken ct = default,
+        string? contentText = null,
+        IReadOnlyList<string>? allowedUserMentionIds = null)
     {
         var body = new JsonObject
         {
             ["embeds"] = new JsonArray { embed }
         };
+        if (!string.IsNullOrWhiteSpace(contentText))
+            body["content"] = contentText;
+        if (allowedUserMentionIds != null && allowedUserMentionIds.Count > 0)
+        {
+            var users = new JsonArray();
+            foreach (string userId in allowedUserMentionIds)
+                users.Add(userId);
+            body["allowed_mentions"] = new JsonObject
+            {
+                ["parse"] = new JsonArray(),
+                ["users"] = users
+            };
+        }
         if (components != null)
             body["components"] = components;
 
