@@ -486,7 +486,6 @@ namespace EchoEnhanced.DroneLoadouts
             var poi = Source.Galaxy.MapPointOfInterest.current;
             if (poi == null || poi is Source.Galaxy.POI.SpaceStation) return false;
 
-            if (HasHostilesAtCurrentPoi() || HasReinforcementsPendingAtCurrentPoi()) return false;
             return HasSalvageableWrecksAtCurrentPoi();
         }
 
