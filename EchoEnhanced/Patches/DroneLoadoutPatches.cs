@@ -49,6 +49,36 @@ namespace EchoEnhanced.Patches
             {
                 Plugin.Log.LogWarning("[DroneLoadouts] Could not find IdleManager.TravelToMissionStation to patch.");
             }
+
+            var handleSalvageActivity = AccessTools.Method(typeof(IdleManager), "HandleSalvageActivity");
+            if (handleSalvageActivity != null)
+            {
+                harmony.Patch(
+                    handleSalvageActivity,
+                    postfix: new HarmonyMethod(typeof(DroneLoadoutPatches), nameof(HandleSalvageActivity_Postfix)));
+                Plugin.Log.LogInfo("[DroneLoadouts] Hooked IdleManager.HandleSalvageActivity.");
+            }
+            else
+            {
+                Plugin.Log.LogWarning("[DroneLoadouts] Could not find IdleManager.HandleSalvageActivity to patch.");
+            }
+        }
+
+        private static void HandleSalvageActivity_Postfix(ref bool __result)
+        {
+            if (__result) return;
+            try
+            {
+                if (Engine != null && Engine.ShouldHoldForPostMissionSalvage())
+                {
+                    Engine.EvaluateEchoAutoSwap();
+                    __result = true;
+                }
+            }
+            catch (Exception ex)
+            {
+                Plugin.Log.LogError($"[DroneLoadouts] HandleSalvageActivity_Postfix error: {ex.Message}");
+            }
         }
 
         private static bool TravelToMissionStation_Prefix(ref bool __result)
