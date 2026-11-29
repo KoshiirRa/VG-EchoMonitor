@@ -45,6 +45,11 @@ namespace EchoEnhanced.DroneLoadouts
         public float LastCombatSeenTime { get; private set; } = -999f;
         public bool InOpportunisticSalvage { get; private set; }
         private float _lastFleetDeployCheckTime = -999f;
+        private Source.Galaxy.MapPointOfInterest _salvageHoldPoi;
+        private Source.Galaxy.MapPointOfInterest _salvageHoldTimedOutPoi;
+        private int _lastSalvageWreckCount = -1;
+        private float _lastSalvageProgressTime = -999f;
+        private const float SalvageHoldStallTimeoutSeconds = 150f;
 
         public DroneLoadoutEngine(EchoEnhancedConfig config, string bepInExConfigDir)
         {
@@ -407,23 +412,60 @@ namespace EchoEnhanced.DroneLoadouts
             return false;
         }
 
-        public static bool HasSalvageableWrecksAtCurrentPoi()
+        public static int CountSalvageableWrecksAtCurrentPoi()
         {
             var poiMgr = BasePoiManager.current;
-            if (poiMgr == null) return false;
+            if (poiMgr == null) return 0;
 
             var containers = poiMgr.GetComponentsInChildren<SalvageContainer>();
-            if (containers == null) return false;
+            if (containers == null) return 0;
 
+            int count = 0;
             foreach (var sc in containers)
             {
-                if (sc == null || sc.data == null) continue;
+                if (sc == null || !sc.enabled || !sc.gameObject.activeInHierarchy || sc.data == null) continue;
                 if (sc.data.HasItems() || sc.data.HasScrap() || sc.data.HasStructuralContent())
                 {
-                    return true;
+                    count++;
                 }
             }
-            return false;
+            return count;
+        }
+
+        public static bool HasSalvageableWrecksAtCurrentPoi()
+        {
+            return CountSalvageableWrecksAtCurrentPoi() > 0;
+        }
+
+        public void TargetClosestSalvageWreck()
+        {
+            var ship = GameplayManager.Instance?.spaceShip;
+            var poiMgr = BasePoiManager.current;
+            if (ship == null || poiMgr == null) return;
+            if (HasHostilesAtCurrentPoi()) return;
+
+            var containers = poiMgr.GetComponentsInChildren<SalvageContainer>();
+            if (containers == null || containers.Length == 0) return;
+
+            SalvageContainer closest = null;
+            float bestDist = float.MaxValue;
+            Vector2 shipPos = ship.transform.position;
+            foreach (var sc in containers)
+            {
+                if (sc == null || !sc.enabled || !sc.gameObject.activeInHierarchy || sc.data == null) continue;
+                if (!(sc.data.HasItems() || sc.data.HasScrap() || sc.data.HasStructuralContent())) continue;
+                float dist = Vector2.Distance(sc.transform.position, shipPos);
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    closest = sc;
+                }
+            }
+
+            if (closest != null)
+            {
+                ship.SetManualTarget(closest);
+            }
         }
 
         public static bool HasReinforcementsPendingAtCurrentPoi()
@@ -485,8 +527,33 @@ namespace EchoEnhanced.DroneLoadouts
 
             var poi = Source.Galaxy.MapPointOfInterest.current;
             if (poi == null || poi is Source.Galaxy.POI.SpaceStation) return false;
+            if (poi == _salvageHoldTimedOutPoi) return false;
 
-            return HasSalvageableWrecksAtCurrentPoi();
+            int wreckCount = CountSalvageableWrecksAtCurrentPoi();
+            if (wreckCount <= 0)
+            {
+                _salvageHoldPoi = null;
+                _lastSalvageWreckCount = -1;
+                return false;
+            }
+
+            float now = Time.unscaledTime;
+            if (poi != _salvageHoldPoi || wreckCount < _lastSalvageWreckCount || HasHostilesAtCurrentPoi() || HasReinforcementsPendingAtCurrentPoi())
+            {
+                _salvageHoldPoi = poi;
+                _lastSalvageWreckCount = wreckCount;
+                _lastSalvageProgressTime = now;
+                return true;
+            }
+
+            if (now - _lastSalvageProgressTime >= SalvageHoldStallTimeoutSeconds)
+            {
+                _salvageHoldTimedOutPoi = poi;
+                Plugin.Log.LogWarning($"[DroneLoadouts] Post-mission salvage hold timed out after {SalvageHoldStallTimeoutSeconds:0}s with {wreckCount} wreck(s) unchanged — releasing ECHO.");
+                return false;
+            }
+
+            return true;
         }
 
         public void EvaluateEchoAutoSwap()

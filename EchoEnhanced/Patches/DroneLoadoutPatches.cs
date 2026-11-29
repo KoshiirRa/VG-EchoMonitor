@@ -103,6 +103,7 @@ namespace EchoEnhanced.Patches
                 if (Engine != null && Engine.ShouldHoldForPostMissionSalvage())
                 {
                     Engine.EvaluateEchoAutoSwap();
+                    Engine.TargetClosestSalvageWreck();
                     __result = true;
                 }
             }
