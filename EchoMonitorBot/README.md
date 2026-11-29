@@ -40,6 +40,7 @@ Settings are loaded in order (later sources override earlier ones):
 | `DISCORD_BOT_TOKEN` | *(required)* | Discord bot token |
 | `DISCORD_CHANNEL_ID` | *(required)* | Target channel ID for alerts & digests |
 | `DISCORD_ALLOWED_USER_IDS` | *(empty)* | Comma-separated Discord user IDs allowed to click recovery buttons / run `/recover` & `/reset_session` |
+| `SIEGE_MENTION_USER_IDS` | *(empty)* | Optional comma-separated Discord user IDs to `@mention` on Empire Raid / Siege alerts |
 | `ECHOMONITOR_URL` | `http://127.0.0.1:8778` | EchoMonitor HTTP server base URL |
 | `ECHOMONITOR_TOKEN` | *(empty)* | Bearer token if `RequireAuth = true` |
 | `OFFLINE_ALERT_SECONDS` | `30` | Seconds unreachable before firing a Crash/Offline alert |

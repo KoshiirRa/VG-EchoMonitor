@@ -7,6 +7,7 @@ public sealed class BotConfig
     public string DiscordBotToken { get; init; } = string.Empty;
     public string DiscordChannelId { get; init; } = string.Empty;
     public HashSet<string> AllowedUserIds { get; init; } = new(StringComparer.Ordinal);
+    public IReadOnlyList<string> SiegeMentionUserIds { get; init; } = Array.Empty<string>();
     public string EchoMonitorUrl { get; init; } = "http://127.0.0.1:8778";
     public string EchoMonitorToken { get; init; } = string.Empty;
     public int OfflineAlertSeconds { get; init; } = 30;
@@ -26,6 +27,13 @@ public sealed class BotConfig
     public bool IsAllowed(string? userId)
     {
         return !string.IsNullOrEmpty(userId) && AllowedUserIds.Contains(userId);
+    }
+
+    public string? FormatSiegeMentions()
+    {
+        if (SiegeMentionUserIds.Count == 0)
+            return null;
+        return string.Join(' ', SiegeMentionUserIds.Select(id => $"<@{id}>"));
     }
 
     public bool RarityMeetsThreshold(string? rarity)
@@ -62,6 +70,7 @@ public sealed class BotConfig
             "DISCORD_BOT_TOKEN",
             "DISCORD_CHANNEL_ID",
             "DISCORD_ALLOWED_USER_IDS",
+            "SIEGE_MENTION_USER_IDS",
             "ECHOMONITOR_URL",
             "ECHOMONITOR_TOKEN",
             "OFFLINE_ALERT_SECONDS",
@@ -95,6 +104,17 @@ public sealed class BotConfig
                 allowed.Add(part);
         }
 
+        var siegeMentions = new List<string>();
+        var siegeMentionsSeen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string rawPart in Get("SIEGE_MENTION_USER_IDS").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string part = rawPart.Trim();
+            if (part.StartsWith("<@", StringComparison.Ordinal) && part.EndsWith(">", StringComparison.Ordinal))
+                part = part[2..^1].TrimStart('!');
+            if (!string.IsNullOrEmpty(part) && siegeMentionsSeen.Add(part))
+                siegeMentions.Add(part);
+        }
+
         int offlineSecs = int.TryParse(Get("OFFLINE_ALERT_SECONDS", "30"), out int o) ? Math.Max(5, o) : 30;
         int digestMins = int.TryParse(Get("DIGEST_INTERVAL_MINUTES", "60"), out int d) ? Math.Max(0, d) : 60;
         bool defaultExitOnCleanShutdown = OperatingSystem.IsWindows();
@@ -106,6 +126,7 @@ public sealed class BotConfig
             DiscordBotToken = token,
             DiscordChannelId = channelId,
             AllowedUserIds = allowed,
+            SiegeMentionUserIds = siegeMentions,
             EchoMonitorUrl = Get("ECHOMONITOR_URL", "http://127.0.0.1:8778").TrimEnd('/'),
             EchoMonitorToken = Get("ECHOMONITOR_TOKEN"),
             OfflineAlertSeconds = offlineSecs,
