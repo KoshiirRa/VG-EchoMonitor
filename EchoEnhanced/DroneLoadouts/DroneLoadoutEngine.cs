@@ -522,7 +522,7 @@ namespace EchoEnhanced.DroneLoadouts
             if (!_config.DroneLoadoutsEnabled.Value) return false;
             var bindings = Store.EchoBindings;
             if (bindings == null || !bindings.AutoSwapEnabled || !bindings.SwapToSalvageForWrecks || !bindings.HoldForPostMissionSalvage) return false;
-            if (!HasPreset(bindings.SalvagePreset)) return false;
+            if (!HasConfiguredSalvagePresetForActiveFleet(bindings.SalvagePreset)) return false;
             if (!CanSwapRightNow(out _)) return false;
 
             var poi = Source.Galaxy.MapPointOfInterest.current;
@@ -588,7 +588,7 @@ namespace EchoEnhanced.DroneLoadouts
             // Priority 2: Opportunistic salvage when wrecks are present
             if (bindings.SwapToSalvageForWrecks && HasSalvageableWrecksAtCurrentPoi())
             {
-                if (HasPreset(bindings.SalvagePreset))
+                if (HasConfiguredSalvagePresetForActiveFleet(bindings.SalvagePreset))
                 {
                     InOpportunisticSalvage = true;
                     TryEchoSwapTo(bindings.SalvagePreset, "ECHO: Salvageable wrecks present");
@@ -653,6 +653,39 @@ namespace EchoEnhanced.DroneLoadouts
             {
                 return Store.Presets.ContainsKey(name.Trim());
             }
+        }
+
+        private bool HasConfiguredSalvagePresetForActiveFleet(string presetName)
+        {
+            if (string.IsNullOrWhiteSpace(presetName)) return false;
+
+            DronePreset preset;
+            lock (_sync)
+            {
+                if (!Store.Presets.TryGetValue(presetName.Trim(), out preset) || preset == null || preset.Ships.Count == 0)
+                {
+                    return false;
+                }
+            }
+
+            var fleetShips = GetActiveFleetDroneShips();
+            if (fleetShips.Count == 0) return false;
+
+            var unlocked = GetUnlockedDroneMap();
+            foreach (var shipData in fleetShips)
+            {
+                if (!preset.Ships.TryGetValue(shipData.guid, out var saved) || saved?.Slots == null) continue;
+                foreach (var slot in saved.Slots)
+                {
+                    if (string.IsNullOrWhiteSpace(slot)) continue;
+                    if (slot.IndexOf("Salvage", StringComparison.OrdinalIgnoreCase) >= 0 && unlocked.ContainsKey(slot))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private void TryEchoSwapTo(string presetName, string reason)
