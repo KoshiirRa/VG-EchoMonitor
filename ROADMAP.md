@@ -39,3 +39,8 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 11 (Planned — ECHO Enhanced) ⏳ — Automated Exploration (Visit Unvisited Systems)
 - Automatically plot and fly routes through unvisited star systems so ECHO can explore, reveal fog-of-war / jumpgates, and discover stations & POIs hands-free.
+
+---
+
+### Milestone 12 (Planned — EchoMonitor) ⏳ — Mission Log Completion Rewards
+- Display the rewards received for completing each mission in the Running Mission Log (suggested by Clash_Gamez).
