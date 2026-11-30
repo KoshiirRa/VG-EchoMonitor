@@ -241,7 +241,7 @@ namespace EchoEnhanced.AspectExtraction
                     if (EquipAspect.TryGet(id, out var asp) && asp != null)
                     {
                         name = SafeTranslate(asp.displayName, id);
-                        desc = SafeString(() => asp.description);
+                        desc = StripRichText(SafeString(() => asp.description));
                         common = asp.common;
                         boss = asp.bossAspect;
                     }
@@ -760,6 +760,12 @@ namespace EchoEnhanced.AspectExtraction
             }
             catch { return fallback; }
         }
+
+        private static readonly System.Text.RegularExpressions.Regex RichTextTag =
+            new System.Text.RegularExpressions.Regex("<[^>]*>", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>Removes Unity rich-text tags such as &lt;color=#FFD100&gt;...&lt;/color&gt; (the Web UI shows plain text).</summary>
+        private static string StripRichText(string text) => string.IsNullOrEmpty(text) ? string.Empty : RichTextTag.Replace(text, string.Empty);
 
         private static string SafeString(Func<string> f)
         {
