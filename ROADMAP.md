@@ -44,3 +44,8 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 12 (Planned — EchoMonitor) ⏳ — Mission Log Completion Rewards
 - Display the rewards received for completing each mission in the Running Mission Log (suggested by Clash_Gamez).
+
+---
+
+### Milestone 13 (Planned — EchoMonitor & EchoMonitorBot) ⏳ — Workshop Credit Tracking
+- Track Workshop Credit balance and session deltas in EchoMonitor (Web UI HUD / telemetry) and include them in the EchoMonitorBot Session Digest Discord alerts.
