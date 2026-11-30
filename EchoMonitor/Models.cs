@@ -92,6 +92,7 @@ namespace EchoMonitor
         public double ElapsedHours { get; set; }
         public long Credits { get; set; }
         public long VanguardMarks { get; set; }
+        public long WorkshopCredits { get; set; }
         public Dictionary<string, int> DogTagsByType { get; set; } = new Dictionary<string, int>();
         public Dictionary<string, int> Reputation { get; set; } = new Dictionary<string, int>();
         public int CommanderLevel { get; set; }
@@ -157,6 +158,8 @@ namespace EchoMonitor
         public long CreditsDelta { get; set; }
         public long VanguardMarks { get; set; }
         public long MarksDelta { get; set; }
+        public long WorkshopCredits { get; set; }
+        public long WorkshopCreditsDelta { get; set; }
         public int DogTags { get; set; }
         public int DogTagsDelta { get; set; }
         public int DogTagsVmDelta { get; set; }
@@ -265,6 +268,7 @@ namespace EchoMonitor
         public long Credits { get; set; }
         public long CreditsPerHour { get; set; }
         public long VanguardMarks { get; set; }
+        public long WorkshopCredits { get; set; }
         public int DogTags { get; set; }
         public int DogTagsVm { get; set; }
         public int CommanderLevel { get; set; }

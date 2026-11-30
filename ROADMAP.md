@@ -14,6 +14,7 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 - **Milestone 7 (Complete — v0.5)** ✅ Auto-Favorite Modules (`EchoEnhanced`) — Hot-reloading JSON rules (`auto_favorite_rules.json`) with rarity, item level, category, name, aspect, and Workshop reroll-aware "N of M" substat matching, Dry Run mode, `Ctrl+F9` rescan, and Web UI rule editor.
 - **Milestone 8 (Complete — v0.5)** ✅ Outpost Job Status — Real-time outpost operational state (`Working`, `Idle`, `Upgrading`, `MissingMaterials`, `StorageFull`, `Unset`, `Raided`) and active job tracking (Production, Forge, Refinery, Construction, Upgrade) with progress bars, remaining counts, ETAs, and stalled/paused/awaiting-supplies indicators in the **Empire & Refining** Web UI tab and `/empire` Discord command.
 - **Milestone 9 (Complete — v0.5)** ✅ Auto-Sell & Auto-Buy Engines (`EchoEnhanced`) — Rule-based automatic selling of non-favourited equipment (protecting favourites, mission items, and Auto-Favorite matches; includes **Data Fragments** preset and `Ctrl+F10` scan) and automatic store purchasing of unknown blueprints, **Officer Upgrade Items (Usable)**, and qualifying gear (enforcing credit reserve, rep, and level; `Ctrl+F11` scan), with Web UI sub-tabs, visual Rule Editor, and batched Discord SSE alerts.
+- **Milestone 13 (Complete — v0.6)** ✅ Workshop Credit Tracking (`EchoMonitor` & `EchoMonitorBot`) — Tracks Workshop Credit balance and session deltas in EchoMonitor telemetry, history, and the Web UI HUD Credits KPI card, and includes Workshop Credit balance and session deltas in EchoMonitorBot Session Digest and `/status` Discord embeds.
 
 ---
 
@@ -44,8 +45,3 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 12 (Planned — EchoMonitor) ⏳ — Mission Log Completion Rewards
 - Display the rewards received for completing each mission in the Running Mission Log (suggested by Clash_Gamez).
-
----
-
-### Milestone 13 (Planned — EchoMonitor & EchoMonitorBot) ⏳ — Workshop Credit Tracking
-- Track Workshop Credit balance and session deltas in EchoMonitor (Web UI HUD / telemetry) and include them in the EchoMonitorBot Session Digest Discord alerts.

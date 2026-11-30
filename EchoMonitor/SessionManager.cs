@@ -537,6 +537,8 @@ namespace EchoMonitor
                 CreditsDelta = deltas.Credits,
                 VanguardMarks = current.VanguardMarks,
                 MarksDelta = deltas.VanguardMarks,
+                WorkshopCredits = current.WorkshopCredits,
+                WorkshopCreditsDelta = deltas.WorkshopCredits,
                 DogTags = SumDogTags(current.DogTagsByType),
                 DogTagsDelta = deltas.DogTags,
                 DogTagsVmDelta = deltas.DogTagsVm,
@@ -581,6 +583,7 @@ namespace EchoMonitor
 
             long creditsDelta = c.Credits - b.Credits;
             long marksDelta = c.VanguardMarks - b.VanguardMarks;
+            long workshopCreditsDelta = c.WorkshopCredits - b.WorkshopCredits;
 
             double cmdrXpSum = c.CommanderXp - b.CommanderXp;
             for (int lvl = b.CommanderLevel; lvl < c.CommanderLevel; lvl++)
@@ -607,6 +610,7 @@ namespace EchoMonitor
                 Credits = creditsDelta,
                 CreditsPerHour = creditsPerHour,
                 VanguardMarks = marksDelta,
+                WorkshopCredits = workshopCreditsDelta,
                 CommanderLevel = c.CommanderLevel - b.CommanderLevel,
                 CommanderXp = cmdrXpDelta,
                 CommanderXpPerHour = cmdrXpPerHour,
