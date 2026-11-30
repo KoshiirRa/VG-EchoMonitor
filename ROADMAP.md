@@ -14,6 +14,7 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 - **Milestone 7 (Complete — v0.5)** ✅ Auto-Favorite Modules (`EchoEnhanced`) — Hot-reloading JSON rules (`auto_favorite_rules.json`) with rarity, item level, category, name, aspect, and Workshop reroll-aware "N of M" substat matching, Dry Run mode, `Ctrl+F9` rescan, and Web UI rule editor.
 - **Milestone 8 (Complete — v0.5)** ✅ Outpost Job Status — Real-time outpost operational state (`Working`, `Idle`, `Upgrading`, `MissingMaterials`, `StorageFull`, `Unset`, `Raided`) and active job tracking (Production, Forge, Refinery, Construction, Upgrade) with progress bars, remaining counts, ETAs, and stalled/paused/awaiting-supplies indicators in the **Empire & Refining** Web UI tab and `/empire` Discord command.
 - **Milestone 9 (Complete — v0.5)** ✅ Auto-Sell & Auto-Buy Engines (`EchoEnhanced`) — Rule-based automatic selling of non-favourited equipment (protecting favourites, mission items, and Auto-Favorite matches; includes **Data Fragments** preset and `Ctrl+F10` scan) and automatic store purchasing of unknown blueprints, **Officer Upgrade Items (Usable)**, and qualifying gear (enforcing credit reserve, rep, and level; `Ctrl+F11` scan), with Web UI sub-tabs, visual Rule Editor, and batched Discord SSE alerts.
+- **Milestone 10 (Complete — v0.6)** ✅ Auto-Extract Aspects (`EchoEnhanced`) — Web UI **Aspects** tab lists every aspect ECHO has seen drop with current vs. desired quantities; while the autopilot runs, ECHO periodically flies to the nearest Salvage Workshop and extracts aspects from non-favourited Armory gear (lowest item level first) to reach the targets, then resumes normal behaviour. Configurable interval, credit threshold, max item level, max rarity, only-below-player-level, per-visit cap, and max jumps; ships disabled with Dry Run on.
 - **Milestone 13 (Complete — v0.6)** ✅ Workshop Credit Tracking (`EchoMonitor` & `EchoMonitorBot`) — Tracks Workshop Credit balance and session deltas in EchoMonitor telemetry, history, and the Web UI HUD Credits KPI card, and includes Workshop Credit balance and session deltas in EchoMonitorBot Session Digest and `/status` Discord embeds.
 
 ---
@@ -30,14 +31,6 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 5 (Planned — ECHO Enhanced) ⏳ — Freeform ECHO Shopping Instructions
 - LLM-parsed shopping tours via Discord or Web UI with route preview, credit cap, and confirmation before execution.
-
----
-
-### Milestone 10 (In Progress — ECHO Enhanced) 🚧 — Auto-Extract Aspects
-- **Web UI "Aspects" sub-tab** lists every aspect ECHO has seen drop (never-seen aspects are hidden) with current vs. desired quantities.
-- On a configurable interval (autopilot run time only) ECHO flies to the nearest friendly Salvage Workshop, extracts aspects from non-favourited Armory equipment (lowest item level first) until the desired quantities are met, then resumes normal autopilot behaviour.
-- A **credit threshold** skips extraction while available credits are below it. Ships with `Enabled = false` and `DryRun = true`; note that extraction destroys the host item.
-- **Remaining:** in-game verification of the live (non-dry-run) extraction path.
 
 ---
 
