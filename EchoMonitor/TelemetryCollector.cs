@@ -972,6 +972,7 @@ namespace EchoMonitor
                 ElapsedHours = Math.Round(gp.elapsedTime / 3600.0, 4),
                 Credits = gp.credits,
                 VanguardMarks = gp.vanguardMarks,
+                WorkshopCredits = gp.salvageWorkshopShopCredit,
                 CommanderLevel = gp.commander != null ? gp.commander.level : 0,
                 CommanderXp = gp.commander != null ? (long)Math.Round(gp.commander.experience) : 0L,
                 CommanderProgressPct = gp.commander != null

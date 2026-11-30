@@ -1243,6 +1243,10 @@
           <span class="neu">Baseline</span>
           <span id="kpi-credits-base" class="neu">0</span>
         </div>
+        <div class="kpi-row">
+          <span class="neu">Workshop Credit</span>
+          <span class="mono"><span id="kpi-workshop-credits">0</span> (<span id="kpi-workshop-credits-delta" class="neu">0</span>)</span>
+        </div>
       </div>
     </div>
 
@@ -2307,6 +2311,10 @@
     crDeltaEl.textContent = fmtSigned(d.credits);
     crDeltaEl.className = deltaClass(d.credits);
     $("kpi-credits-base").textContent = fmtNum(base.credits);
+    $("kpi-workshop-credits").textContent = fmtNum(cur.workshopCredits || 0);
+    const wcDeltaEl = $("kpi-workshop-credits-delta");
+    wcDeltaEl.textContent = fmtSigned(d.workshopCredits || 0);
+    wcDeltaEl.className = deltaClass(d.workshopCredits || 0);
 
     // KPI: Vanguard Marks & Dog Tags
     $("kpi-marks").textContent = fmtNum(cur.vanguardMarks);

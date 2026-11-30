@@ -855,7 +855,7 @@ public static class Program
                 $"Shield: **{FmtPct(GetDbl(echo, "shield"), GetDbl(echo, "maxShield"))}** | Armor: **{FmtPct(GetDbl(echo, "armor"), GetDbl(echo, "maxArmor"))}** | Hull: **{FmtPct(GetDbl(echo, "hull"), GetDbl(echo, "maxHull"))}**",
                 false),
             MakeField("Credits",
-                $"{FmtNum(GetLong(current, "credits"))}\n`{FmtSigned(GetLong(deltas, "credits"))}` ({FmtNum(GetLong(deltas, "creditsPerHour"))}/hr)",
+                $"{FmtNum(GetLong(current, "credits"))}\n`{FmtSigned(GetLong(deltas, "credits"))}` ({FmtNum(GetLong(deltas, "creditsPerHour"))}/hr)\nWorkshop: {FmtNum(GetLong(current, "workshopCredits"))} (`{FmtSigned(GetLong(deltas, "workshopCredits"))}`)",
                 true),
             MakeField("Marks & Dog Tags",
                 $"VM: {FmtNum(GetLong(current, "vanguardMarks"))} (`{FmtSigned(GetLong(deltas, "vanguardMarks"))}`)\nTags: {FmtNum(GetInt(current, "dogTags"))} (`{FmtSigned(GetInt(deltas, "dogTags"))}`, {FmtSigned(GetInt(deltas, "dogTagsVm"))} VM)",
@@ -1034,7 +1034,7 @@ public static class Program
 
         var fields = new JsonArray
         {
-            MakeField("Credits", $"`{FmtSigned(GetLong(deltas, "credits"))}` ({FmtNum(GetLong(deltas, "creditsPerHour"))}/hr)", true),
+            MakeField("Credits", $"`{FmtSigned(GetLong(deltas, "credits"))}` ({FmtNum(GetLong(deltas, "creditsPerHour"))}/hr)\nWorkshop: {FmtNum(GetLong(current, "workshopCredits"))} (`{FmtSigned(GetLong(deltas, "workshopCredits"))}`)", true),
             MakeField("Marks / Tags", $"VM `{FmtSigned(GetLong(deltas, "vanguardMarks"))}` | Tags `{FmtSigned(GetInt(deltas, "dogTags"))}`", true),
             MakeField("Levels", $"Cmd Lv {GetInt(current, "commanderLevel")} ({GetDbl(current, "commanderProgressPct"):0.0}%)\nEmp Lv {GetInt(current, "empireLevel")} ({GetDbl(current, "empireProgressPct"):0.0}%)", true),
             MakeField("Loot", $"Modules: **+{newModsCount}** | Crates: **+{GetInt(deltas, "lockedCratesTotal")}** | Ready BPs: **{readyBps}**", false)
