@@ -41,6 +41,8 @@ namespace EchoEnhanced
         public ConfigEntry<int> AspectExtractMaxPerRun { get; }
         public ConfigEntry<int> AspectExtractMaxJumps { get; }
         public ConfigEntry<bool> AspectExtractVerboseLog { get; }
+        public ConfigEntry<int> AspectExtractMaxItemLevel { get; }
+        public ConfigEntry<Source.Item.Rarity> AspectExtractMaxRarity { get; }
 
         public EchoEnhancedConfig(ConfigFile config)
         {
@@ -205,6 +207,18 @@ namespace EchoEnhanced
                 "VerboseLog",
                 false,
                 "Log detailed Aspect Extraction planning info.");
+
+            AspectExtractMaxItemLevel = config.Bind(
+                "AspectExtraction",
+                "MaxItemLevel",
+                0,
+                "Only extract from items at or below this item level (0 = no limit).");
+
+            AspectExtractMaxRarity = config.Bind(
+                "AspectExtraction",
+                "MaxRarity",
+                Source.Item.Rarity.Legendary,
+                "Only extract from items at or below this rarity (Standard, Enhanced, HighGrade, Exotic, Legendary). Legendary = no limit.");
 
             DroneLoadoutsEnabled = config.Bind(
                 "DroneLoadouts",

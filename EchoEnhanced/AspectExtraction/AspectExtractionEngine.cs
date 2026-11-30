@@ -311,6 +311,8 @@ namespace EchoEnhanced.AspectExtraction
                 if (obj["intervalMinutes"].IsNumber) _config.AspectExtractIntervalMinutes.Value = Math.Max(1f, Math.Min(1440f, (float)obj["intervalMinutes"].AsNumber));
                 if (obj["creditThreshold"].IsNumber) _config.AspectExtractCreditThreshold.Value = Math.Max(0L, (long)obj["creditThreshold"].AsNumber);
                 if (obj["maxPerRun"].IsNumber) _config.AspectExtractMaxPerRun.Value = Math.Max(1, Math.Min(500, (int)obj["maxPerRun"].AsNumber));
+                if (obj["maxItemLevel"].IsNumber) _config.AspectExtractMaxItemLevel.Value = Math.Max(0, Math.Min(9999, (int)obj["maxItemLevel"].AsNumber));
+                if (obj["maxRarity"].IsString && Enum.TryParse(obj["maxRarity"].AsString, true, out Rarity maxR)) _config.AspectExtractMaxRarity.Value = maxR;
                 if (obj["maxJumps"].IsNumber) _config.AspectExtractMaxJumps.Value = Math.Max(0, Math.Min(10, (int)obj["maxJumps"].AsNumber));
                 return new JsonObject { { "ok", true } }.ToString();
             }
@@ -358,6 +360,8 @@ namespace EchoEnhanced.AspectExtraction
                 { "creditThreshold", (double)_config.AspectExtractCreditThreshold.Value },
                 { "maxPerRun", _config.AspectExtractMaxPerRun.Value },
                 { "maxJumps", _config.AspectExtractMaxJumps.Value },
+                { "maxItemLevel", _config.AspectExtractMaxItemLevel.Value },
+                { "maxRarity", _config.AspectExtractMaxRarity.Value.ToString() },
                 { "phase", _phase == Phase.Pending ? "Traveling to workshop" : "Idle" },
                 { "secondsUntilDue", untilDue },
                 { "lastRunUtc", _lastRunUtc == DateTime.MinValue ? string.Empty : _lastRunUtc.ToString("o") },
@@ -565,6 +569,9 @@ namespace EchoEnhanced.AspectExtraction
                 var item = entry?.item;
                 if (item == null || entry.favourite || entry.count != 1) continue;
                 if (!ModuleInspector.IsEquipmentCategory(item.itemCategory)) continue;
+                int maxLevel = _config.AspectExtractMaxItemLevel.Value;
+                if (maxLevel > 0 && item.itemLevel > maxLevel) continue;
+                if (item.rarity > _config.AspectExtractMaxRarity.Value) continue;
                 candidates.Add((entry, item));
             }
 

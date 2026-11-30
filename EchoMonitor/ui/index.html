@@ -1816,6 +1816,20 @@
               <span>Max / Visit:</span>
               <input id="num-aspects-max" class="filter-input mono" type="number" min="1" max="500" step="1" style="width:70px" value="20">
             </label>
+            <label style="display:flex;align-items:center;gap:6px" title="Only extract from items at or below this item level (0 = no limit)">
+              <span>Max iLvl:</span>
+              <input id="num-aspects-maxlevel" class="filter-input mono" type="number" min="0" max="9999" step="1" style="width:70px" value="0">
+            </label>
+            <label style="display:flex;align-items:center;gap:6px" title="Only extract from items at or below this rarity (Legendary = no limit)">
+              <span>Max Rarity:</span>
+              <select id="sel-aspects-maxrarity" class="filter-select">
+                <option value="Standard">Standard</option>
+                <option value="Enhanced">Enhanced</option>
+                <option value="HighGrade">High Grade</option>
+                <option value="Exotic">Exotic</option>
+                <option value="Legendary">Legendary (no limit)</option>
+              </select>
+            </label>
             <label style="display:flex;align-items:center;gap:6px" title="Jump-gate hops the autopilot may travel to find a workshop">
               <span>Max Jumps:</span>
               <input id="num-aspects-jumps" class="filter-input mono" type="number" min="0" max="10" step="1" style="width:60px" value="3">
@@ -4251,6 +4265,8 @@
     setIfIdle("num-aspects-interval", (el) => { el.value = String(st.intervalMinutes ?? 30); });
     setIfIdle("num-aspects-threshold", (el) => { el.value = String(Math.round(st.creditThreshold || 0)); });
     setIfIdle("num-aspects-max", (el) => { el.value = String(st.maxPerRun ?? 20); });
+    setIfIdle("num-aspects-maxlevel", (el) => { el.value = String(st.maxItemLevel ?? 0); });
+    setIfIdle("sel-aspects-maxrarity", (el) => { el.value = st.maxRarity || "Legendary"; });
     setIfIdle("num-aspects-jumps", (el) => { el.value = String(st.maxJumps ?? 3); });
     $("subcount-aspects").textContent = (st.targetCount || 0) + "/" + (st.knownCount || 0);
 
@@ -4340,7 +4356,9 @@
         intervalMinutes: Math.max(1, Number($("num-aspects-interval").value) || 30),
         creditThreshold: Math.max(0, Number($("num-aspects-threshold").value) || 0),
         maxPerRun: Math.max(1, Number($("num-aspects-max").value) || 20),
-        maxJumps: Math.max(0, Number($("num-aspects-jumps").value) || 0)
+        maxJumps: Math.max(0, Number($("num-aspects-jumps").value) || 0),
+        maxItemLevel: Math.max(0, Number($("num-aspects-maxlevel").value) || 0),
+        maxRarity: $("sel-aspects-maxrarity").value
       };
       const resp = await fetch("/api/enhanced/aspects/config", {
         method: "POST",
@@ -4354,7 +4372,7 @@
     }
   }
 
-  ["chk-aspects-enabled", "chk-aspects-dryrun", "chk-aspects-verbose", "num-aspects-interval", "num-aspects-threshold", "num-aspects-max", "num-aspects-jumps"].forEach((id) => {
+  ["chk-aspects-enabled", "chk-aspects-dryrun", "chk-aspects-verbose", "num-aspects-interval", "num-aspects-threshold", "num-aspects-max", "num-aspects-jumps", "num-aspects-maxlevel", "sel-aspects-maxrarity"].forEach((id) => {
     $(id).addEventListener("change", saveAspectsConfig);
   });
 
