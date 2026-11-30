@@ -12,6 +12,7 @@ namespace EchoEnhanced.Patches
     {
         public static AutoFavoriteEngine AutoFavorite { get; set; }
         public static AutoSellEngine AutoSell { get; set; }
+        public static EchoEnhanced.AspectExtraction.AspectExtractionEngine Aspects { get; set; }
 
         public static void Apply(Harmony harmony)
         {
@@ -38,6 +39,18 @@ namespace EchoEnhanced.Patches
             if (__result == null) return;
 
             Inventory targetInv = __result.inventory ?? __instance;
+
+            if (Aspects != null)
+            {
+                try
+                {
+                    Aspects.NoteInventoryAdd(targetInv, __result.item);
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log?.LogError($"[InventoryPatches] Aspect tracking error in Inventory.Add postfix: {ex}");
+                }
+            }
 
             if (AutoFavorite != null)
             {

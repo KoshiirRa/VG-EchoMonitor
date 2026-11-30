@@ -34,6 +34,17 @@ namespace EchoEnhanced
         public ConfigEntry<KeyboardShortcut> DroneSalvageHotkey { get; }
         public ConfigEntry<KeyboardShortcut> DroneMiningHotkey { get; }
 
+        public ConfigEntry<bool> AspectExtractEnabled { get; }
+        public ConfigEntry<bool> AspectExtractDryRun { get; }
+        public ConfigEntry<float> AspectExtractIntervalMinutes { get; }
+        public ConfigEntry<long> AspectExtractCreditThreshold { get; }
+        public ConfigEntry<int> AspectExtractMaxPerRun { get; }
+        public ConfigEntry<int> AspectExtractMaxJumps { get; }
+        public ConfigEntry<bool> AspectExtractVerboseLog { get; }
+        public ConfigEntry<int> AspectExtractMaxItemLevel { get; }
+        public ConfigEntry<bool> AspectExtractBelowPlayerLevel { get; }
+        public ConfigEntry<Source.Item.Rarity> AspectExtractMaxRarity { get; }
+
         public EchoEnhancedConfig(ConfigFile config)
         {
             Enabled = config.Bind(
@@ -155,6 +166,66 @@ namespace EchoEnhanced
                 "ScanHotkey",
                 new KeyboardShortcut(UnityEngine.KeyCode.F11, UnityEngine.KeyCode.LeftControl),
                 "Hotkey to reload auto_buy_rules.json and scan the docked station's store immediately.");
+
+            AspectExtractEnabled = config.Bind(
+                "AspectExtraction",
+                "Enabled",
+                false,
+                "While the ECHO autopilot is running, periodically fly to the nearest Salvage Workshop and extract aspects from Armory equipment until the desired quantities set in the Web UI are met. NOTE: extracting an aspect DESTROYS the host item.");
+
+            AspectExtractDryRun = config.Bind(
+                "AspectExtraction",
+                "DryRun",
+                true,
+                "When true, logs which items WOULD be extracted at the workshop without paying or destroying anything. The autopilot still flies to the workshop. Set to false for live extraction.");
+
+            AspectExtractIntervalMinutes = config.Bind(
+                "AspectExtraction",
+                "IntervalMinutes",
+                30f,
+                "How many minutes of autopilot run time to wait between extraction trips.");
+
+            AspectExtractCreditThreshold = config.Bind(
+                "AspectExtraction",
+                "CreditThreshold",
+                0L,
+                "If available credits are below this amount, extraction is skipped until the next interval.");
+
+            AspectExtractMaxPerRun = config.Bind(
+                "AspectExtraction",
+                "MaxExtractionsPerRun",
+                20,
+                "Safety cap on how many items may be destroyed for aspects in a single workshop visit.");
+
+            AspectExtractMaxJumps = config.Bind(
+                "AspectExtraction",
+                "MaxJumps",
+                3,
+                "How many jump-gate hops away the autopilot may search for a Salvage Workshop station.");
+
+            AspectExtractVerboseLog = config.Bind(
+                "AspectExtraction",
+                "VerboseLog",
+                false,
+                "Log detailed Aspect Extraction planning info.");
+
+            AspectExtractMaxItemLevel = config.Bind(
+                "AspectExtraction",
+                "MaxItemLevel",
+                0,
+                "Only extract from items at or below this item level (0 = no limit).");
+
+            AspectExtractBelowPlayerLevel = config.Bind(
+                "AspectExtraction",
+                "OnlyBelowPlayerLevel",
+                false,
+                "When true, only extract from items whose item level is strictly below the player's current level (combines with MaxItemLevel).");
+
+            AspectExtractMaxRarity = config.Bind(
+                "AspectExtraction",
+                "MaxRarity",
+                Source.Item.Rarity.Legendary,
+                "Only extract from items at or below this rarity (Standard, Enhanced, HighGrade, Exotic, Legendary). Legendary = no limit.");
 
             DroneLoadoutsEnabled = config.Bind(
                 "DroneLoadouts",

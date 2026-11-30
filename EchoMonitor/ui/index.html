@@ -1600,6 +1600,7 @@
           <button type="button" class="btn enhanced-subtab" data-subtab="autosell" style="font-weight:600">Auto-Sell <span id="subcount-autosell" class="mono muted" style="margin-left:4px">0/0</span></button>
           <button type="button" class="btn enhanced-subtab" data-subtab="autobuy" style="font-weight:600">Auto-Buy <span id="subcount-autobuy" class="mono muted" style="margin-left:4px">0/0</span></button>
           <button type="button" class="btn enhanced-subtab" data-subtab="drones" style="font-weight:600">Drone Loadouts <span id="subcount-drones" class="mono muted" style="margin-left:4px">0</span></button>
+          <button type="button" class="btn enhanced-subtab" data-subtab="aspects" style="font-weight:600">Aspects <span id="subcount-aspects" class="mono muted" style="margin-left:4px">0</span></button>
         </div>
 
         <!-- Sub-tab: Auto-Favorite -->
@@ -1781,6 +1782,72 @@
             <span>Recent Auto-Buy Activity</span>
           </div>
           <div id="autobuy-events-container"></div>
+        </div>
+
+        <!-- Sub-tab: Aspects (Milestone 10) -->
+        <div id="enhanced-sub-aspects" class="hidden">
+          <div class="section-heading">
+            <span>Aspect Stockpile <span id="aspects-status-line" class="mono muted" style="font-size:12px;margin-left:8px"></span></span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="btn-aspects-run" class="btn" type="button" title="Extract now if docked at a Salvage Workshop, otherwise queue a trip on the next autopilot cycle">Extract Now</button>
+              <button id="btn-aspects-refresh" class="btn" type="button">Refresh</button>
+            </div>
+          </div>
+
+          <div class="filter-bar" style="gap:16px;flex-wrap:wrap;align-items:center">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="While the autopilot runs, fly to the nearest Salvage Workshop on the interval below and extract aspects from Armory items">
+              <input id="chk-aspects-enabled" type="checkbox"> <span>Auto-Extract Enabled</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Fly to the workshop and log what would be extracted, but spend nothing and destroy nothing">
+              <input id="chk-aspects-dryrun" type="checkbox"> <span>Dry Run (Log Only)</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input id="chk-aspects-verbose" type="checkbox"> <span>Verbose Log</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px" title="Minutes of autopilot run time between extraction trips">
+              <span>Every (min):</span>
+              <input id="num-aspects-interval" class="filter-input mono" type="number" min="1" max="1440" step="1" style="width:80px" value="30">
+            </label>
+            <label style="display:flex;align-items:center;gap:6px" title="If available credits are below this, extraction is skipped until the next interval">
+              <span>Credit Threshold:</span>
+              <input id="num-aspects-threshold" class="filter-input mono" type="number" min="0" step="10000" style="width:130px" value="0">
+            </label>
+            <label style="display:flex;align-items:center;gap:6px" title="Safety cap on items destroyed per workshop visit">
+              <span>Max / Visit:</span>
+              <input id="num-aspects-max" class="filter-input mono" type="number" min="1" max="500" step="1" style="width:70px" value="20">
+            </label>
+            <label style="display:flex;align-items:center;gap:6px" title="Only extract from items at or below this item level (0 = no limit)">
+              <span>Max iLvl:</span>
+              <input id="num-aspects-maxlevel" class="filter-input mono" type="number" min="0" max="9999" step="1" style="width:70px" value="0">
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Only extract from items whose level is below your current player level">
+              <input id="chk-aspects-belowplayer" type="checkbox"> <span>Only Below Player Level</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px" title="Only extract from items at or below this rarity (Legendary = no limit)">
+              <span>Max Rarity:</span>
+              <select id="sel-aspects-maxrarity" class="filter-select">
+                <option value="Standard">Standard</option>
+                <option value="Enhanced">Enhanced</option>
+                <option value="HighGrade">High Grade</option>
+                <option value="Exotic">Exotic</option>
+                <option value="Legendary">Legendary (no limit)</option>
+              </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px" title="Jump-gate hops the autopilot may travel to find a workshop">
+              <span>Max Jumps:</span>
+              <input id="num-aspects-jumps" class="filter-input mono" type="number" min="0" max="10" step="1" style="width:60px" value="3">
+            </label>
+          </div>
+
+          <div class="muted" style="font-size:12px;margin:8px 0">
+            Lists every aspect ECHO has seen drop. Set a <strong>Desired</strong> quantity and the autopilot will extract from non-favourited Armory equipment (lowest item level first) to make up the shortfall.
+            <strong>Extraction destroys the host item</strong>; favourite anything you want to keep.
+          </div>
+
+          <div id="aspects-table-container"><div class="empty-state">Open this tab with a game loaded to see known aspects.</div></div>
+
+          <div class="section-heading" style="margin-top:14px"><span>Recent Extractions</span></div>
+          <div id="aspects-events-container"></div>
         </div>
 
         <!-- Sub-tab: Drone Loadouts -->
@@ -3600,6 +3667,9 @@
       $("subcount-autofav").textContent = (af.enabledRuleCount || 0) + "/" + (af.ruleCount || 0);
       $("subcount-autosell").textContent = (asell.enabledRuleCount || 0) + "/" + (asell.ruleCount || 0);
       $("subcount-autobuy").textContent = (abuy.enabledRuleCount || 0) + "/" + (abuy.ruleCount || 0);
+      if (data.aspectExtraction) {
+        $("subcount-aspects").textContent = (data.aspectExtraction.targetCount || 0) + "/" + (data.aspectExtraction.knownCount || 0);
+      }
 
       $("chk-autofav-enabled").checked = !!af.enabled;
       $("chk-autofav-armory").checked = af.armoryOnly !== false;
@@ -4169,11 +4239,164 @@
       $("enhanced-sub-autosell").classList.toggle("hidden", target !== "autosell");
       $("enhanced-sub-autobuy").classList.toggle("hidden", target !== "autobuy");
       $("enhanced-sub-drones").classList.toggle("hidden", target !== "drones");
+      $("enhanced-sub-aspects").classList.toggle("hidden", target !== "aspects");
       if (target === "drones") {
         loadDroneLoadoutsTab();
       }
+      if (target === "aspects") {
+        loadAspectsTab();
+      }
     });
   });
+
+  // ---------------------------------------------------------------- Aspects (Milestone 10)
+  let aspectsLoaded = false;
+  let aspectSaveTimers = {};
+
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return m + "m " + String(s).padStart(2, "0") + "s";
+  }
+
+  function renderAspectsStatus(st) {
+    if (!st) return;
+    const setIfIdle = (id, fn) => { const el = $(id); if (document.activeElement !== el) fn(el); };
+    $("chk-aspects-enabled").checked = !!st.enabled;
+    $("chk-aspects-dryrun").checked = !!st.dryRun;
+    $("chk-aspects-verbose").checked = !!st.verboseLog;
+    setIfIdle("num-aspects-interval", (el) => { el.value = String(st.intervalMinutes ?? 30); });
+    setIfIdle("num-aspects-threshold", (el) => { el.value = String(Math.round(st.creditThreshold || 0)); });
+    setIfIdle("num-aspects-max", (el) => { el.value = String(st.maxPerRun ?? 20); });
+    $("chk-aspects-belowplayer").checked = !!st.belowPlayerLevel;
+    setIfIdle("num-aspects-maxlevel", (el) => { el.value = String(st.maxItemLevel ?? 0); });
+    setIfIdle("sel-aspects-maxrarity", (el) => { el.value = st.maxRarity || "Legendary"; });
+    setIfIdle("num-aspects-jumps", (el) => { el.value = String(st.maxJumps ?? 3); });
+    $("subcount-aspects").textContent = (st.targetCount || 0) + "/" + (st.knownCount || 0);
+
+    let line = st.phase || "Idle";
+    if (st.enabled && st.phase === "Idle") line += " · next trip in ~" + fmtDuration(st.secondsUntilDue) + " of autopilot time";
+    if (!st.enabled) line = "Disabled";
+    line += " · Session: " + (st.sessionExtracted || 0) + " extracted · -" + Math.round(st.sessionCreditsSpent || 0).toLocaleString() + " cr";
+    $("aspects-status-line").textContent = line + (st.lastResult ? "  |  Last: " + st.lastResult : "");
+
+    const events = st.recentEvents || [];
+    if (!events.length) {
+      $("aspects-events-container").innerHTML = '<div class="empty-state">No aspect extractions recorded this session yet.</div>';
+    } else {
+      let html = '<table class="data-table"><thead><tr><th>Time</th><th>Station</th><th>Aspect</th><th>From Item</th><th>iLvl</th><th>Cost</th><th>Action</th></tr></thead><tbody>';
+      for (const ev of events) {
+        const badge = ev.dryRun ? '<span class="muted">Dry Run</span>' : '<span class="pos">Extracted</span>';
+        html += '<tr><td class="mono muted">' + esc(ev.timestamp || "") + '</td><td>' + esc(ev.stationName || "") + '</td><td>' + esc(ev.aspectName || ev.aspectId || "") +
+          '</td><td class="rarity-' + esc(ev.rarity || "Standard") + '">' + esc(ev.itemName || "") + '</td><td class="mono">' + esc(ev.itemLevel ?? "") +
+          '</td><td class="mono neg">-' + Math.round(ev.cost || 0).toLocaleString() + '</td><td>' + badge + '</td></tr>';
+      }
+      $("aspects-events-container").innerHTML = html + '</tbody></table>';
+    }
+  }
+
+  function renderAspectsTable(aspects) {
+    const el = $("aspects-table-container");
+    if (!aspects.length) {
+      el.innerHTML = '<div class="empty-state">No aspects seen yet. Aspects appear here once one has dropped (or been extracted) while EchoEnhanced is running.</div>';
+      return;
+    }
+    // Do not clobber a desired-quantity box the user is typing in.
+    const active = document.activeElement;
+    if (active && active.classList && active.classList.contains("aspect-desired")) return;
+
+    let html = '<table class="data-table"><thead><tr><th>Aspect</th><th>Type</th><th>Effect</th><th>Current</th><th>Desired</th><th>Short By</th></tr></thead><tbody>';
+    for (const a of aspects) {
+      const type = a.boss ? "Boss" : (a.common ? "Common" : "Rare");
+      const short = a.deficit > 0 ? '<span class="neg">' + a.deficit + '</span>' : '<span class="pos">OK</span>';
+      html += '<tr><td>' + esc(a.name) + '</td><td class="muted">' + type + '</td><td class="muted" style="max-width:420px">' + esc(a.description || "") +
+        '</td><td class="mono">' + a.current + '</td><td><input class="filter-input mono aspect-desired" type="number" min="0" max="9999" step="1" style="width:80px" data-id="' + esc(a.id) +
+        '" value="' + a.desired + '"></td><td class="mono">' + short + '</td></tr>';
+    }
+    el.innerHTML = html + '</tbody></table>';
+    el.querySelectorAll(".aspect-desired").forEach((inp) => {
+      inp.addEventListener("change", () => saveAspectDesired(inp.getAttribute("data-id"), Number(inp.value) || 0));
+    });
+  }
+
+  async function loadAspectsTab() {
+    try {
+      const resp = await fetch("/api/enhanced/aspects", { cache: "no-store" });
+      const data = await resp.json();
+      if (!data.ok) throw new Error(data.error || "Unknown error");
+      aspectsLoaded = true;
+      renderAspectsStatus(data.status);
+      if (!data.inGame) {
+        $("aspects-table-container").innerHTML = '<div class="empty-state">No game loaded.</div>';
+        return;
+      }
+      renderAspectsTable(data.aspects || []);
+    } catch (e) {
+      $("aspects-table-container").innerHTML = '<div class="empty-state">Could not load aspects: ' + esc(e.message) + '</div>';
+    }
+  }
+
+  async function saveAspectDesired(id, qty) {
+    try {
+      const resp = await fetch("/api/enhanced/aspects/desired", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ desired: { [id]: Math.max(0, Math.floor(qty)) } })
+      });
+      const data = await resp.json();
+      showToast(data.ok ? "Desired quantity saved." : ("Error: " + (data.error || "Unknown")), !data.ok);
+      if (data.ok) loadAspectsTab();
+    } catch (e) {
+      showToast("Error saving desired quantity: " + e.message, true);
+    }
+  }
+
+  async function saveAspectsConfig() {
+    try {
+      const payload = {
+        enabled: $("chk-aspects-enabled").checked,
+        dryRun: $("chk-aspects-dryrun").checked,
+        verboseLog: $("chk-aspects-verbose").checked,
+        intervalMinutes: Math.max(1, Number($("num-aspects-interval").value) || 30),
+        creditThreshold: Math.max(0, Number($("num-aspects-threshold").value) || 0),
+        maxPerRun: Math.max(1, Number($("num-aspects-max").value) || 20),
+        maxJumps: Math.max(0, Number($("num-aspects-jumps").value) || 0),
+        belowPlayerLevel: $("chk-aspects-belowplayer").checked,
+        maxItemLevel: Math.max(0, Number($("num-aspects-maxlevel").value) || 0),
+        maxRarity: $("sel-aspects-maxrarity").value
+      };
+      const resp = await fetch("/api/enhanced/aspects/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      showToast(data.ok ? "Aspect extraction settings updated." : ("Aspect config error: " + (data.error || "Unknown")), !data.ok);
+    } catch (e) {
+      showToast("Error updating aspect extraction settings: " + e.message, true);
+    }
+  }
+
+  ["chk-aspects-belowplayer", "chk-aspects-enabled", "chk-aspects-dryrun", "chk-aspects-verbose", "num-aspects-interval", "num-aspects-threshold", "num-aspects-max", "num-aspects-jumps", "num-aspects-maxlevel", "sel-aspects-maxrarity"].forEach((id) => {
+    $(id).addEventListener("change", saveAspectsConfig);
+  });
+
+  $("btn-aspects-refresh").addEventListener("click", loadAspectsTab);
+  $("btn-aspects-run").addEventListener("click", async () => {
+    try {
+      const resp = await fetch("/api/enhanced/aspects/run", { method: "POST" });
+      const data = await resp.json();
+      showToast(data.ok ? data.message : ("Error: " + (data.error || "Unknown")), !data.ok);
+      loadAspectsTab();
+    } catch (e) {
+      showToast("Error starting extraction: " + e.message, true);
+    }
+  });
+
+  setInterval(() => {
+    const pane = $("enhanced-sub-aspects");
+    if (aspectsLoaded && pane && !pane.classList.contains("hidden") && !document.hidden) loadAspectsTab();
+  }, 10000);
 
   async function loadDroneLoadoutsTab() {
     try {
