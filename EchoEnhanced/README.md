@@ -39,6 +39,16 @@ Automatically sells non-favourited equipment/modules matching user-defined rules
   - `POST /api/enhanced/autosell/preview`
   - `POST /api/enhanced/autosell/scan`
 
+### Milestone 10 — Auto-Extract Aspects
+Keeps a stockpile of **Aspect** items by extracting them from Armory equipment at a Salvage Workshop while the ECHO autopilot is running.
+
+- **Known aspects only**: an aspect is listed in the Web UI (**ECHO Enhanced → Aspects**) once an Aspect item has entered a player inventory (`Inventory.Add` hook) or is already owned. Set a **Desired** quantity per aspect; quantities are persisted in `BepInEx\config\EchoEnhanced\aspect_extraction.json`.
+- **Autopilot integration**: every `IntervalMinutes` of autopilot run time, `IdleManager.FindActivity` is intercepted, the ship travels to the nearest friendly station with a Salvage Workshop (`MaxJumps`), docks, extracts, and the normal autopilot logic resumes in the same cycle.
+- **Priority**: items are consumed lowest `iLvl` first (then lowest rarity, then cheapest). Only one aspect is taken per item because extraction **destroys the item**.
+- **Credit threshold**: if available credits are below `CreditThreshold` the trip is skipped until the next interval (re-checked before every extraction). Workshop credit is spent before player credits.
+- **Safety**: `AspectExtraction.Enabled = false` and `DryRun = true` by default; never touches favourited items, equipped items, or ship cargo; capped by `MaxExtractionsPerRun`.
+- **HTTP API**: `GET /api/enhanced/aspects`, `POST /api/enhanced/aspects/desired`, `POST /api/enhanced/aspects/config`, `POST /api/enhanced/aspects/run`; `GET /api/enhanced/status` includes `aspectExtraction`.
+
 ### Auto-Buy (Blueprints & Modules/Turrets)
 Automatically purchases matching **blueprints** and **equipment/modules/turrets** from docked station stores (`BepInEx\config\EchoEnhanced\auto_buy_rules.json`, auto-created with disabled starter examples).
 

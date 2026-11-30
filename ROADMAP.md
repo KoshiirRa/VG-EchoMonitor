@@ -33,8 +33,11 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ---
 
-### Milestone 10 (Planned — ECHO Enhanced) ⏳ — Auto-Extract Aspects
-- Automatically extract aspects from modules that meet user-defined criteria (e.g., rarity, tier/level, target aspect/substats, or module type).
+### Milestone 10 (In Progress — ECHO Enhanced) 🚧 — Auto-Extract Aspects
+- **Web UI "Aspects" sub-tab** lists every aspect ECHO has seen drop (never-seen aspects are hidden) with current vs. desired quantities.
+- On a configurable interval (autopilot run time only) ECHO flies to the nearest friendly Salvage Workshop, extracts aspects from non-favourited Armory equipment (lowest item level first) until the desired quantities are met, then resumes normal autopilot behaviour.
+- A **credit threshold** skips extraction while available credits are below it. Ships with `Enabled = false` and `DryRun = true`; note that extraction destroys the host item.
+- **Remaining:** in-game verification of the live (non-dry-run) extraction path.
 
 ---
 

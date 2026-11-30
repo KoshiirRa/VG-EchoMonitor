@@ -3,7 +3,7 @@ using BepInEx;
 using BepInEx.Logging;
 using Behaviour.Managers;
 using Behaviour.UI.Spacestation;
-using EchoEnhanced.AiSearch;
+using EchoEnhanced.AspectExtraction;
 using EchoEnhanced.AutoBuy;
 using EchoEnhanced.AutoFavorite;
 using EchoEnhanced.AutoSell;
@@ -27,10 +27,10 @@ namespace EchoEnhanced
         private AutoFavoriteEngine _autoFavorite;
         private AutoSellEngine _autoSell;
         private AutoBuyEngine _autoBuy;
+        private AspectExtractionEngine _aspects;
         private DroneLoadoutEngine _droneLoadouts;
         private DroneLoadoutOverlay _droneOverlay;
         private DirectLlmClient _directLlm;
-        private CloudflareAiSearchClient _aiSearch;
         private NaturalLanguageRuleEngine _nlRules;
         private GamePlayer _lastScannedPlayer;
         private Source.Galaxy.POI.SpaceStation _lastDockedShopStation;
@@ -49,19 +49,22 @@ namespace EchoEnhanced
             _autoFavorite = new AutoFavoriteEngine(_config, Paths.ConfigPath);
             _autoSell = new AutoSellEngine(_config, _autoFavorite, Paths.ConfigPath);
             _autoBuy = new AutoBuyEngine(_config, Paths.ConfigPath);
+            _aspects = new AspectExtractionEngine(_config, Paths.ConfigPath);
             _droneLoadouts = new DroneLoadoutEngine(_config, Paths.ConfigPath);
             _droneOverlay = new DroneLoadoutOverlay(_droneLoadouts, _config);
             _directLlm = new DirectLlmClient(Paths.ConfigPath);
-            _aiSearch = new CloudflareAiSearchClient(Paths.ConfigPath);
-            _nlRules = new NaturalLanguageRuleEngine(_directLlm, _aiSearch, _autoFavorite, _autoSell, _autoBuy);
+            _nlRules = new NaturalLanguageRuleEngine(_directLlm, _autoFavorite, _autoSell, _autoBuy);
 
             InventoryPatches.AutoFavorite = _autoFavorite;
             InventoryPatches.AutoSell = _autoSell;
             DroneLoadoutPatches.Engine = _droneLoadouts;
+            InventoryPatches.Aspects = _aspects;
+            AspectExtractionPatches.Engine = _aspects;
 
             _harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
             InventoryPatches.Apply(_harmony);
             DroneLoadoutPatches.Apply(_harmony);
+            AspectExtractionPatches.Apply(_harmony);
 
             RegisterEchoMonitorRoutes();
 
@@ -79,6 +82,7 @@ namespace EchoEnhanced
                     { "autoFavorite", _autoFavorite.GetStatusObject() },
                     { "autoSell", _autoSell.GetStatusObject() },
                     { "autoBuy", _autoBuy.GetStatusObject() },
+                    { "aspectExtraction", _aspects.GetStatusObject() },
                     { "droneLoadouts", _droneLoadouts.GetStatusObject() },
                     { "aiSearch", _nlRules.GetStatusObject() }
                 }.ToString();
@@ -202,6 +206,37 @@ namespace EchoEnhanced
                 }
             });
 
+            EchoMonitor.Plugin.RegisterExtensionRoute("GET", "/api/enhanced/aspects",
+                _ => EchoMonitor.Plugin.RunOnMainThread(() => _aspects.GetAspectsJson(), 5000));
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/aspects/desired",
+                body => _aspects.SaveDesiredJson(body));
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/aspects/config",
+                body => _aspects.UpdateConfigJson(body));
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/aspects/run", _ =>
+            {
+                try
+                {
+                    var res = EchoMonitor.Plugin.RunOnMainThread(() => _aspects.RunNow(), 10000);
+                    return new JsonObject
+                    {
+                        { "ok", true },
+                        { "ran", res.Ran },
+                        { "message", res.Message },
+                        { "planned", res.Planned },
+                        { "extracted", res.Extracted },
+                        { "creditsSpent", (double)res.CreditsSpent },
+                        { "dryRun", res.DryRun }
+                    }.ToString();
+                }
+                catch (Exception ex)
+                {
+                    return new JsonObject { { "ok", false }, { "error", ex.Message } }.ToString();
+                }
+            });
+
             EchoMonitor.Plugin.RegisterExtensionRoute("GET", "/api/enhanced/drones/store",
                 _ => _droneLoadouts.GetStoreJson());
 
@@ -267,8 +302,6 @@ namespace EchoEnhanced
                 }
             });
 
-            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/aisearch/query",
-                body => _nlRules.QueryAiSearchJson(body));
 
             EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/nl/rule/parse",
                 body => _nlRules.ParseRuleJson(body));
@@ -327,6 +360,7 @@ namespace EchoEnhanced
                 }
 
                 _autoSell?.ProcessPendingQueue();
+                _aspects?.Tick(UnityEngine.Time.unscaledDeltaTime);
 
                 // Automatically run Auto-Sell and Auto-Buy when docking at a SpaceStation with a store
                 var dockedShopStation = AutoSellEngine.GetDockedShopStation();
@@ -411,6 +445,10 @@ namespace EchoEnhanced
                 EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/autobuy/config");
                 EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/autobuy/preview");
                 EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/autobuy/scan");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("GET", "/api/enhanced/aspects");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/aspects/desired");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/aspects/config");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/aspects/run");
                 EchoMonitor.Plugin.UnregisterExtensionRoute("GET", "/api/enhanced/drones/store");
                 EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/drones/config");
                 EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/drones/apply");
