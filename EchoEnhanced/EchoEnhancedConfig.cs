@@ -42,6 +42,7 @@ namespace EchoEnhanced
         public ConfigEntry<int> AspectExtractMaxJumps { get; }
         public ConfigEntry<bool> AspectExtractVerboseLog { get; }
         public ConfigEntry<int> AspectExtractMaxItemLevel { get; }
+        public ConfigEntry<bool> AspectExtractBelowPlayerLevel { get; }
         public ConfigEntry<Source.Item.Rarity> AspectExtractMaxRarity { get; }
 
         public EchoEnhancedConfig(ConfigFile config)
@@ -213,6 +214,12 @@ namespace EchoEnhanced
                 "MaxItemLevel",
                 0,
                 "Only extract from items at or below this item level (0 = no limit).");
+
+            AspectExtractBelowPlayerLevel = config.Bind(
+                "AspectExtraction",
+                "OnlyBelowPlayerLevel",
+                false,
+                "When true, only extract from items whose item level is strictly below the player's current level (combines with MaxItemLevel).");
 
             AspectExtractMaxRarity = config.Bind(
                 "AspectExtraction",
