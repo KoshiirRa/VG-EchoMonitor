@@ -42,7 +42,7 @@ Automatically sells non-favourited equipment/modules matching user-defined rules
 ### Milestone 10 — Auto-Extract Aspects
 Keeps a stockpile of **Aspect** items by extracting them from Armory equipment at a Salvage Workshop while the ECHO autopilot is running.
 
-- **Known aspects only**: an aspect is listed in the Web UI (**ECHO Enhanced → Aspects**) once an Aspect item has entered a player inventory (`Inventory.Add` hook) or is already owned. Set a **Desired** quantity per aspect; quantities are persisted in `BepInEx\config\EchoEnhanced\aspect_extraction.json`.
+- **Known aspects only**: an aspect is listed in the Web UI (**ECHO Enhanced → Aspects**) once it has been seen on any equipment or Aspect item entering a player inventory (`Inventory.Add` hook, since aspects normally drop installed on gear), or is already present on owned/equipped items. Set a **Desired** quantity per aspect; quantities are persisted in `BepInEx\config\EchoEnhanced\aspect_extraction.json`.
 - **Autopilot integration**: every `IntervalMinutes` of autopilot run time, `IdleManager.FindActivity` is intercepted, the ship travels to the nearest friendly station with a Salvage Workshop (`MaxJumps`), docks, extracts, and the normal autopilot logic resumes in the same cycle.
 - **Priority**: items are consumed lowest `iLvl` first (then lowest rarity, then cheapest). Only one aspect is taken per item because extraction **destroys the item**.
 - **Item limits**: `MaxItemLevel` (0 = no limit) and `MaxRarity` (default `Legendary` = no limit) and `OnlyBelowPlayerLevel` (items must be strictly below your level) restrict which Armory items may be consumed.

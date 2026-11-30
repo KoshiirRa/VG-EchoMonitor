@@ -156,8 +156,30 @@ namespace EchoEnhanced.AspectExtraction
         public void NoteInventoryAdd(Inventory inventory, InventoryItemType item)
         {
             if (item == null || !ModuleInspector.IsPlayerInventory(inventory)) return;
+            bool changed = false;
             string id = GetAspectId(item);
-            if (id != null && RegisterKnown(id)) SaveStore();
+            if (id != null) changed |= RegisterKnown(id);
+            changed |= RegisterInstalledAspects(item);
+            if (changed) SaveStore();
+        }
+
+        /// <summary>Aspects normally drop installed on equipment, so any aspect found on an item we own counts as seen.</summary>
+        private bool RegisterInstalledAspects(InventoryItemType item)
+        {
+            if (item == null || !ModuleInspector.IsEquipmentCategory(item.itemCategory)) return false;
+            bool changed = false;
+            try
+            {
+                var slots = item.GetAspectSlots();
+                if (slots == null) return false;
+                foreach (var slot in slots)
+                {
+                    var asp = slot?.equipAspect;
+                    if (asp != null && !string.IsNullOrEmpty(asp.identifier)) changed |= RegisterKnown(asp.identifier);
+                }
+            }
+            catch { }
+            return changed;
         }
 
         private bool RegisterKnown(string aspectId)
@@ -206,11 +228,25 @@ namespace EchoEnhanced.AspectExtraction
                 foreach (var entry in inv.items)
                 {
                     if (entry?.item == null || entry.count <= 0) continue;
+                    if (RegisterInstalledAspects(entry.item)) newlyKnown = true;
                     string id = GetAspectId(entry.item);
                     if (id == null) continue;
                     counts.TryGetValue(id, out int c);
                     counts[id] = c + entry.count;
                     if (RegisterKnown(id)) newlyKnown = true; // owning an aspect item means it dropped for us at some point
+                }
+            }
+            if (gp.spaceShips != null)
+            {
+                foreach (var ship in gp.spaceShips)
+                {
+                    if (ship == null) continue;
+                    if (ship.equippedModules != null)
+                        foreach (var m in ship.equippedModules)
+                            if (RegisterInstalledAspects(m)) newlyKnown = true;
+                    if (ship.hardpoints != null)
+                        foreach (var h in ship.hardpoints)
+                            if (RegisterInstalledAspects(h)) newlyKnown = true;
                 }
             }
             if (newlyKnown) SaveStore();
