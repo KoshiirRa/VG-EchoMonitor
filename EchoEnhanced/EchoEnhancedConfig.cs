@@ -21,6 +21,9 @@ namespace EchoEnhanced
         public ConfigEntry<bool> AutoSellTriggerOnLoot { get; }
         public ConfigEntry<bool> AutoSellTriggerOnUnequip { get; }
         public ConfigEntry<bool> AutoSellTriggerOnMissionReward { get; }
+        public ConfigEntry<bool> AutoSellDiscordAlertOnLoot { get; }
+        public ConfigEntry<bool> AutoSellDiscordAlertOnUnequip { get; }
+        public ConfigEntry<bool> AutoSellDiscordAlertOnMissionReward { get; }
         public ConfigEntry<KeyboardShortcut> AutoSellScanHotkey { get; }
 
         public ConfigEntry<bool> AutoBuyEnabled { get; }
@@ -145,6 +148,24 @@ namespace EchoEnhanced
                 "TriggerOnMissionReward",
                 true,
                 "When true, trigger Auto-Sell when items are received as mission rewards.");
+
+            AutoSellDiscordAlertOnLoot = config.Bind(
+                "AutoSell",
+                "DiscordAlertOnLoot",
+                true,
+                "When true (and DiscordAlert is enabled), send a Discord alert when Auto-Sell sells looted or deposited items.");
+
+            AutoSellDiscordAlertOnUnequip = config.Bind(
+                "AutoSell",
+                "DiscordAlertOnUnequip",
+                true,
+                "When true (and DiscordAlert is enabled), send a Discord alert when Auto-Sell sells unequipped or swapped items.");
+
+            AutoSellDiscordAlertOnMissionReward = config.Bind(
+                "AutoSell",
+                "DiscordAlertOnMissionReward",
+                true,
+                "When true (and DiscordAlert is enabled), send a Discord alert when Auto-Sell sells mission reward items.");
 
             AutoSellScanHotkey = config.Bind(
                 "AutoSell",

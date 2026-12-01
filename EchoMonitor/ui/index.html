@@ -1699,6 +1699,18 @@
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Auto-sell items received as mission rewards">
               <input id="chk-autosell-trigger-mission" type="checkbox"> <span>Trigger: Mission Rewards</span>
             </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Master toggle for Auto-Sell Discord alerts">
+              <input id="chk-autosell-discord" type="checkbox"> <span>Discord Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord alert when Auto-Sell sells looted or deposited items">
+              <input id="chk-autosell-alert-loot" type="checkbox"> <span>Alert: Loot</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord alert when Auto-Sell sells unequipped or swapped items">
+              <input id="chk-autosell-alert-unequip" type="checkbox"> <span>Alert: Unequip</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord alert when Auto-Sell sells mission reward items">
+              <input id="chk-autosell-alert-mission" type="checkbox"> <span>Alert: Mission Rewards</span>
+            </label>
           </div>
 
           <div class="section-heading">
@@ -3697,6 +3709,10 @@
       $("chk-autosell-trigger-loot").checked = asell.triggerOnLoot !== false;
       $("chk-autosell-trigger-unequip").checked = !!asell.triggerOnUnequip;
       $("chk-autosell-trigger-mission").checked = asell.triggerOnMissionReward !== false;
+      $("chk-autosell-discord").checked = asell.discordAlert !== false;
+      $("chk-autosell-alert-loot").checked = asell.discordAlertOnLoot !== false;
+      $("chk-autosell-alert-unequip").checked = asell.discordAlertOnUnequip !== false;
+      $("chk-autosell-alert-mission").checked = asell.discordAlertOnMissionReward !== false;
       $("autosell-rules-path").textContent = asell.rulesPath || "";
       $("autosell-session-stats").textContent = "Session: " + (asell.sessionSoldCount || 0) + " sold · +" + Math.round(asell.sessionCreditsEarned || 0).toLocaleString() + " cr";
       renderAutoSellEvents(asell.recentEvents || []);
@@ -4638,7 +4654,11 @@
         verboseLog: $("chk-autosell-verbose").checked,
         triggerOnLoot: $("chk-autosell-trigger-loot").checked,
         triggerOnUnequip: $("chk-autosell-trigger-unequip").checked,
-        triggerOnMissionReward: $("chk-autosell-trigger-mission").checked
+        triggerOnMissionReward: $("chk-autosell-trigger-mission").checked,
+        discordAlert: $("chk-autosell-discord").checked,
+        discordAlertOnLoot: $("chk-autosell-alert-loot").checked,
+        discordAlertOnUnequip: $("chk-autosell-alert-unequip").checked,
+        discordAlertOnMissionReward: $("chk-autosell-alert-mission").checked
       };
       const resp = await fetch("/api/enhanced/autosell/config", {
         method: "POST",
@@ -4652,7 +4672,7 @@
     }
   }
 
-  ["chk-autosell-enabled", "chk-autosell-armory", "chk-autosell-dryrun", "chk-autosell-scanload", "chk-autosell-verbose", "chk-autosell-trigger-loot", "chk-autosell-trigger-unequip", "chk-autosell-trigger-mission"].forEach((id) => {
+  ["chk-autosell-enabled", "chk-autosell-armory", "chk-autosell-dryrun", "chk-autosell-scanload", "chk-autosell-verbose", "chk-autosell-trigger-loot", "chk-autosell-trigger-unequip", "chk-autosell-trigger-mission", "chk-autosell-discord", "chk-autosell-alert-loot", "chk-autosell-alert-unequip", "chk-autosell-alert-mission"].forEach((id) => {
     $(id).addEventListener("change", saveAutoSellConfig);
   });
 

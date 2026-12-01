@@ -52,6 +52,7 @@ namespace EchoEnhanced.AutoSell
         {
             public Inventory Inventory;
             public Inventory.InventoryItem Entry;
+            public AutoSellTriggerSource TriggerSource;
         }
 
         private readonly EchoEnhancedConfig _config;
@@ -203,6 +204,9 @@ namespace EchoEnhanced.AutoSell
                 { "triggerOnLoot", _config.AutoSellTriggerOnLoot.Value },
                 { "triggerOnUnequip", _config.AutoSellTriggerOnUnequip.Value },
                 { "triggerOnMissionReward", _config.AutoSellTriggerOnMissionReward.Value },
+                { "discordAlertOnLoot", _config.AutoSellDiscordAlertOnLoot.Value },
+                { "discordAlertOnUnequip", _config.AutoSellDiscordAlertOnUnequip.Value },
+                { "discordAlertOnMissionReward", _config.AutoSellDiscordAlertOnMissionReward.Value },
                 { "ruleCount", ruleCount },
                 { "enabledRuleCount", enabledCount },
                 { "sessionSoldCount", soldCount },
@@ -232,6 +236,9 @@ namespace EchoEnhanced.AutoSell
                 if (obj["triggerOnLoot"].IsBoolean) _config.AutoSellTriggerOnLoot.Value = obj["triggerOnLoot"].AsBoolean;
                 if (obj["triggerOnUnequip"].IsBoolean) _config.AutoSellTriggerOnUnequip.Value = obj["triggerOnUnequip"].AsBoolean;
                 if (obj["triggerOnMissionReward"].IsBoolean) _config.AutoSellTriggerOnMissionReward.Value = obj["triggerOnMissionReward"].AsBoolean;
+                if (obj["discordAlertOnLoot"].IsBoolean) _config.AutoSellDiscordAlertOnLoot.Value = obj["discordAlertOnLoot"].AsBoolean;
+                if (obj["discordAlertOnUnequip"].IsBoolean) _config.AutoSellDiscordAlertOnUnequip.Value = obj["discordAlertOnUnequip"].AsBoolean;
+                if (obj["discordAlertOnMissionReward"].IsBoolean) _config.AutoSellDiscordAlertOnMissionReward.Value = obj["discordAlertOnMissionReward"].AsBoolean;
 
                 return new JsonObject { { "ok", true } }.ToString();
             }
@@ -256,6 +263,21 @@ namespace EchoEnhanced.AutoSell
                 case AutoSellTriggerSource.Loot:
                 default:
                     return _config.AutoSellTriggerOnLoot.Value;
+            }
+        }
+
+        public bool IsDiscordAlertEnabled(AutoSellTriggerSource triggerSource)
+        {
+            if (!_config.AutoSellDiscordAlert.Value) return false;
+            switch (triggerSource)
+            {
+                case AutoSellTriggerSource.Unequip:
+                    return _config.AutoSellDiscordAlertOnUnequip.Value;
+                case AutoSellTriggerSource.MissionReward:
+                    return _config.AutoSellDiscordAlertOnMissionReward.Value;
+                case AutoSellTriggerSource.Loot:
+                default:
+                    return _config.AutoSellDiscordAlertOnLoot.Value;
             }
         }
 
@@ -291,7 +313,8 @@ namespace EchoEnhanced.AutoSell
                 _pending.Enqueue(new PendingCandidate
                 {
                     Inventory = inventory,
-                    Entry = entry
+                    Entry = entry,
+                    TriggerSource = triggerSource
                 });
             }
         }
@@ -323,7 +346,8 @@ namespace EchoEnhanced.AutoSell
 
                 if (EvaluateAndSell(next.Inventory, next.Entry, allowWhenDisabled: false, out long credits, out var soldEv)
                     && soldEv != null
-                    && !soldEv.DryRun)
+                    && !soldEv.DryRun
+                    && IsDiscordAlertEnabled(next.TriggerSource))
                 {
                     liveSoldEvents ??= new List<AutoSellEvent>();
                     liveSoldEvents.Add(soldEv);
