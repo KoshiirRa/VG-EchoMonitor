@@ -486,6 +486,22 @@ public static class Program
             return;
         }
 
+        string? liveMinRarity = null;
+        bool liveAlertLoot = _config.LootAlertOnLoot;
+        bool liveAlertUnequip = _config.LootAlertOnUnequip;
+        bool liveAlertMission = _config.LootAlertOnMissionReward;
+        if (TryGetObj(state, "discordAlerts", out var da))
+        {
+            string rStr = GetStr(da, "minLootAlertRarity");
+            if (!string.IsNullOrEmpty(rStr)) liveMinRarity = rStr;
+            if (da.TryGetProperty("lootAlertOnLoot", out var pL) && (pL.ValueKind == JsonValueKind.True || pL.ValueKind == JsonValueKind.False))
+                liveAlertLoot = pL.GetBoolean();
+            if (da.TryGetProperty("lootAlertOnUnequip", out var pU) && (pU.ValueKind == JsonValueKind.True || pU.ValueKind == JsonValueKind.False))
+                liveAlertUnequip = pU.GetBoolean();
+            if (da.TryGetProperty("lootAlertOnMissionReward", out var pM) && (pM.ValueKind == JsonValueKind.True || pM.ValueKind == JsonValueKind.False))
+                liveAlertMission = pM.GetBoolean();
+        }
+
         if (hasMods)
         {
             var newDrops = new List<(string Name, string Rarity, int ItemLevel, int Diff, List<string> Lines)>();
@@ -501,7 +517,13 @@ public static class Program
                 if (gained > prev)
                 {
                     SeenModuleCounts[key] = gained;
-                    if (_config.RarityMeetsThreshold(rarity))
+                    string triggerSource = GetStr(mod, "triggerSource", "loot");
+                    bool sourceAllowed = string.Equals(triggerSource, "unequip", StringComparison.OrdinalIgnoreCase)
+                        ? liveAlertUnequip
+                        : string.Equals(triggerSource, "mission_reward", StringComparison.OrdinalIgnoreCase)
+                            ? liveAlertMission
+                            : liveAlertLoot;
+                    if (_config.RarityMeetsThreshold(rarity, liveMinRarity) && sourceAllowed)
                     {
                         int diff = gained - prev;
                         var lines = new List<string> { $"**{name}** (iLvl {ilvl}) x{diff}" };

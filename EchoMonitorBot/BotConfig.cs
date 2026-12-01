@@ -13,6 +13,9 @@ public sealed class BotConfig
     public int OfflineAlertSeconds { get; init; } = 30;
     public int DigestIntervalMinutes { get; init; } = 60;
     public string MinLootAlertRarity { get; init; } = "Exotic";
+    public bool LootAlertOnLoot { get; init; } = true;
+    public bool LootAlertOnUnequip { get; init; } = false;
+    public bool LootAlertOnMissionReward { get; init; } = true;
     public bool ExitOnCleanShutdown { get; init; } = true;
 
     private static readonly Dictionary<string, int> RarityOrder = new(StringComparer.OrdinalIgnoreCase)
@@ -36,15 +39,25 @@ public sealed class BotConfig
         return string.Join(' ', SiegeMentionUserIds.Select(id => $"<@{id}>"));
     }
 
-    public bool RarityMeetsThreshold(string? rarity)
+    public bool RarityMeetsThreshold(string? rarity, string? minRarityOverride = null)
     {
-        if (string.Equals(MinLootAlertRarity, "Off", StringComparison.OrdinalIgnoreCase))
+        string minRarity = string.IsNullOrWhiteSpace(minRarityOverride) ? MinLootAlertRarity : minRarityOverride;
+        if (string.Equals(minRarity, "Off", StringComparison.OrdinalIgnoreCase))
             return false;
         if (string.IsNullOrEmpty(rarity))
             return false;
-        int minRank = RarityOrder.TryGetValue(MinLootAlertRarity, out int m) ? m : 4;
+        int minRank = RarityOrder.TryGetValue(minRarity, out int m) ? m : 4;
         int rank = RarityOrder.TryGetValue(rarity, out int r) ? r : 0;
         return rank >= minRank;
+    }
+
+    public bool TriggerSourceAllowed(string? triggerSource)
+    {
+        if (string.Equals(triggerSource, "unequip", StringComparison.OrdinalIgnoreCase))
+            return LootAlertOnUnequip;
+        if (string.Equals(triggerSource, "mission_reward", StringComparison.OrdinalIgnoreCase))
+            return LootAlertOnMissionReward;
+        return LootAlertOnLoot;
     }
 
     public static BotConfig Load()
@@ -132,6 +145,9 @@ public sealed class BotConfig
             OfflineAlertSeconds = offlineSecs,
             DigestIntervalMinutes = digestMins,
             MinLootAlertRarity = Get("MIN_LOOT_ALERT_RARITY", "Exotic"),
+            LootAlertOnLoot = string.Equals(Get("LOOT_ALERT_ON_LOOT", "true"), "true", StringComparison.OrdinalIgnoreCase),
+            LootAlertOnUnequip = string.Equals(Get("LOOT_ALERT_ON_UNEQUIP", "false"), "true", StringComparison.OrdinalIgnoreCase),
+            LootAlertOnMissionReward = string.Equals(Get("LOOT_ALERT_ON_MISSION_REWARD", "true"), "true", StringComparison.OrdinalIgnoreCase),
             ExitOnCleanShutdown = exitOnCleanShutdown
         };
     }

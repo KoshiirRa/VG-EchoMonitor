@@ -318,6 +318,7 @@ namespace EchoMonitor
             var sb = new StringBuilder(4096);
             sb.Append('{');
             sb.Append("\"inGame\":"); AppendBool(sb, inGame);
+            if (Plugin.CurrentConfig != null) { sb.Append(",\"discordAlerts\":"); sb.Append(Plugin.CurrentConfig.GetDiscordAlertsJson()); }
             sb.Append(",\"timestamp\":"); AppendString(sb, DateTime.UtcNow.ToString("o"));
             sb.Append(",\"saveId\":"); AppendString(sb, saveId ?? string.Empty);
             sb.Append(",\"sessionStartedAt\":"); AppendString(sb, sessionStartedAt ?? string.Empty);
@@ -781,6 +782,7 @@ namespace EchoMonitor
                 sb.Append(",\"rarity\":"); AppendString(sb, m.Rarity);
                 sb.Append(",\"itemLevel\":"); sb.Append(m.ItemLevel.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"equipmentType\":"); AppendString(sb, m.EquipmentType);
+                sb.Append(",\"triggerSource\":"); AppendString(sb, m.TriggerSource ?? "loot");
                 sb.Append(",\"gained\":"); sb.Append(m.Gained.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"substats\":"); AppendStringList(sb, m.Substats);
                 sb.Append(",\"aspects\":[");

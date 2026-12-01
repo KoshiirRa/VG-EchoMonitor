@@ -40,6 +40,7 @@ namespace EchoMonitor
 
         private Harmony _harmony;
         private EchoConfig _config;
+        public static EchoConfig CurrentConfig => Instance?._config;
         private MainThreadDispatcher _dispatcher;
         private TelemetryCollector _collector;
         private StuckDetector _stuckDetector;
@@ -83,6 +84,7 @@ namespace EchoMonitor
             EchoPatches.OnWaveSpawned = wave => _killTracker.RecordWave(wave);
 
             _harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
+            Patches.InventoryTriggerPatches.Apply(_harmony);
             EchoPatches.Apply(_harmony);
 
             UnityEngine.Application.quitting += Shutdown;

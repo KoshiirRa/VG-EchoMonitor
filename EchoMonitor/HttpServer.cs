@@ -270,6 +270,11 @@ namespace EchoMonitor
                         WriteJson(resp, 200, json);
                         return;
                     }
+                    if (path.Equals("/api/alerts/config", StringComparison.OrdinalIgnoreCase))
+                    {
+                        WriteJson(resp, 200, _config.GetDiscordAlertsJson());
+                        return;
+                    }
 
                     if (path.Equals("/api/history", StringComparison.OrdinalIgnoreCase))
                     {
@@ -333,6 +338,17 @@ namespace EchoMonitor
                     if (path.Equals("/api/alerts/dismiss", StringComparison.OrdinalIgnoreCase))
                     {
                         WriteJson(resp, 200, _dismissAlertsJson());
+                        return;
+                    }
+                    if (path.Equals("/api/alerts/config", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string body = string.Empty;
+                        if (req.HasEntityBody)
+                        {
+                            using var reader = new StreamReader(req.InputStream, req.ContentEncoding ?? Encoding.UTF8);
+                            body = reader.ReadToEnd();
+                        }
+                        WriteJson(resp, 200, _config.UpdateDiscordAlertsJson(body));
                         return;
                     }
                     if (path.Equals("/api/action/relieve-outpost", StringComparison.OrdinalIgnoreCase))
