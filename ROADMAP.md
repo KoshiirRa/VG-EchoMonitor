@@ -41,3 +41,8 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 12 (Planned — EchoMonitor) ⏳ — Mission Log Completion Rewards
 - Display the rewards received for completing each mission in the Running Mission Log (suggested by Clash_Gamez).
+
+---
+
+### Milestone 14 (Planned — EchoMonitor & EchoMonitorBot) ⏳ — Dedicated Discord Bot Settings Tab in Web UI
+- Dedicated **Discord Bot** tab in the EchoMonitor Web UI to configure all `EchoMonitorBot` alert, digest, mention, and item-detection settings in one place (moving the Discord Item Alerts bar out of the Enhanced tab).
