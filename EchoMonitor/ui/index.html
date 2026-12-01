@@ -1674,6 +1674,30 @@
             </div>
           </div>
 
+          <div class="filter-bar" style="gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
+            <strong style="font-size:12px;color:var(--muted)">Discord Item Alerts:</strong>
+            <label style="display:flex;align-items:center;gap:6px">
+              <span>Min Rarity</span>
+              <select id="sel-discord-min-rarity" class="input" style="width:auto;padding:4px 8px">
+                <option value="Off">Off</option>
+                <option value="Standard">Standard</option>
+                <option value="Enhanced">Enhanced</option>
+                <option value="HighGrade">HighGrade</option>
+                <option value="Exotic">Exotic</option>
+                <option value="Legendary">Legendary</option>
+              </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are looted or deposited">
+              <input id="chk-discord-loot" type="checkbox"> <span>On Loot</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are unequipped or swapped">
+              <input id="chk-discord-unequip" type="checkbox"> <span>On Unequip</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are received as mission rewards">
+              <input id="chk-discord-mission" type="checkbox"> <span>On Mission Rewards</span>
+            </label>
+          </div>
+
           <div class="filter-bar" style="gap:16px;flex-wrap:wrap;align-items:center">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
               <input id="chk-autosell-enabled" type="checkbox"> <span>Auto-Sell Enabled</span>
@@ -4675,6 +4699,43 @@
   ["chk-autosell-enabled", "chk-autosell-armory", "chk-autosell-dryrun", "chk-autosell-scanload", "chk-autosell-verbose", "chk-autosell-trigger-loot", "chk-autosell-trigger-unequip", "chk-autosell-trigger-mission", "chk-autosell-discord", "chk-autosell-alert-loot", "chk-autosell-alert-unequip", "chk-autosell-alert-mission"].forEach((id) => {
     $(id).addEventListener("change", saveAutoSellConfig);
   });
+
+  async function loadDiscordAlertsConfig() {
+    try {
+      const resp = await fetch("/api/alerts/config");
+      if (!resp.ok) return;
+      const cfg = await resp.json();
+      if (cfg.minLootAlertRarity) $("sel-discord-min-rarity").value = cfg.minLootAlertRarity;
+      $("chk-discord-loot").checked = cfg.lootAlertOnLoot !== false;
+      $("chk-discord-unequip").checked = !!cfg.lootAlertOnUnequip;
+      $("chk-discord-mission").checked = cfg.lootAlertOnMissionReward !== false;
+    } catch (_) {}
+  }
+
+  async function saveDiscordAlertsConfig() {
+    try {
+      const payload = {
+        minLootAlertRarity: $("sel-discord-min-rarity").value,
+        lootAlertOnLoot: $("chk-discord-loot").checked,
+        lootAlertOnUnequip: $("chk-discord-unequip").checked,
+        lootAlertOnMissionReward: $("chk-discord-mission").checked
+      };
+      const resp = await fetch("/api/alerts/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      showToast(data.ok ? "Discord item alert settings updated." : ("Discord alert config error: " + (data.error || "Unknown")), !data.ok);
+    } catch (e) {
+      showToast("Error updating Discord alert settings: " + e.message, true);
+    }
+  }
+
+  ["sel-discord-min-rarity", "chk-discord-loot", "chk-discord-unequip", "chk-discord-mission"].forEach((id) => {
+    $(id).addEventListener("change", saveDiscordAlertsConfig);
+  });
+  loadDiscordAlertsConfig();
 
   $("sel-autosell-preset").addEventListener("change", () => {
     const key = $("sel-autosell-preset").value;

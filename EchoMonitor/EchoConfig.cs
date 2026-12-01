@@ -16,6 +16,10 @@ namespace EchoMonitor
         public ConfigEntry<int> SnapshotIntervalMinutes { get; }
         public ConfigEntry<bool> AutoLaunchBot { get; }
         public ConfigEntry<string> BotExePath { get; }
+        public ConfigEntry<string> DiscordMinLootAlertRarity { get; }
+        public ConfigEntry<bool> DiscordLootAlertOnLoot { get; }
+        public ConfigEntry<bool> DiscordLootAlertOnUnequip { get; }
+        public ConfigEntry<bool> DiscordLootAlertOnMissionReward { get; }
 
         public EchoConfig(ConfigFile config)
         {
@@ -79,10 +83,70 @@ namespace EchoMonitor
                 string.Empty,
                 "Optional path to EchoMonitorBot.exe. When empty, looks for EchoMonitorBot.exe in the same directory as EchoMonitor.dll.");
 
+            DiscordMinLootAlertRarity = config.Bind(
+                "DiscordAlerts",
+                "MinLootAlertRarity",
+                "Exotic",
+                "Minimum rarity for Discord item-detection alerts (Off, Standard, Enhanced, HighGrade, Exotic, Legendary).");
+
+            DiscordLootAlertOnLoot = config.Bind(
+                "DiscordAlerts",
+                "LootAlertOnLoot",
+                true,
+                "Send Discord item-detection alerts when items are looted or deposited.");
+
+            DiscordLootAlertOnUnequip = config.Bind(
+                "DiscordAlerts",
+                "LootAlertOnUnequip",
+                false,
+                "Send Discord item-detection alerts when items are unequipped or swapped from a ship.");
+
+            DiscordLootAlertOnMissionReward = config.Bind(
+                "DiscordAlerts",
+                "LootAlertOnMissionReward",
+                true,
+                "Send Discord item-detection alerts when items are received as mission rewards.");
+
             if (string.IsNullOrWhiteSpace(AuthToken.Value))
             {
                 AuthToken.Value = GenerateToken();
                 config.Save();
+            }
+        }
+
+        public string GetDiscordAlertsJson()
+        {
+            string rarity = (DiscordMinLootAlertRarity.Value ?? "Exotic").Trim();
+            string loot = DiscordLootAlertOnLoot.Value ? "true" : "false";
+            string unequip = DiscordLootAlertOnUnequip.Value ? "true" : "false";
+            string mission = DiscordLootAlertOnMissionReward.Value ? "true" : "false";
+            return $"{{\"minLootAlertRarity\":\"{rarity}\",\"lootAlertOnLoot\":{loot},\"lootAlertOnUnequip\":{unequip},\"lootAlertOnMissionReward\":{mission}}}";
+        }
+
+        public string UpdateDiscordAlertsJson(string rawJson)
+        {
+            try
+            {
+                var val = LightJson.JsonValue.Parse(rawJson);
+                if (!val.IsJsonObject)
+                {
+                    return "{\"ok\":false,\"error\":\"Expected JSON object.\"}";
+                }
+                var obj = val.AsJsonObject;
+                if (obj["minLootAlertRarity"].IsString)
+                {
+                    string r = (obj["minLootAlertRarity"].AsString ?? "Exotic").Trim();
+                    if (!string.IsNullOrEmpty(r)) DiscordMinLootAlertRarity.Value = r;
+                }
+                if (obj["lootAlertOnLoot"].IsBoolean) DiscordLootAlertOnLoot.Value = obj["lootAlertOnLoot"].AsBoolean;
+                if (obj["lootAlertOnUnequip"].IsBoolean) DiscordLootAlertOnUnequip.Value = obj["lootAlertOnUnequip"].AsBoolean;
+                if (obj["lootAlertOnMissionReward"].IsBoolean) DiscordLootAlertOnMissionReward.Value = obj["lootAlertOnMissionReward"].AsBoolean;
+                return "{\"ok\":true,\"config\":" + GetDiscordAlertsJson() + "}";
+            }
+            catch (Exception ex)
+            {
+                string msg = (ex.Message ?? "Invalid JSON").Replace("\\", "\\\\").Replace("\"", "\\\"");
+                return $"{{\"ok\":false,\"error\":\"{msg}\"}}";
             }
         }
 

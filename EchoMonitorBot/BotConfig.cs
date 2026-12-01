@@ -39,13 +39,14 @@ public sealed class BotConfig
         return string.Join(' ', SiegeMentionUserIds.Select(id => $"<@{id}>"));
     }
 
-    public bool RarityMeetsThreshold(string? rarity)
+    public bool RarityMeetsThreshold(string? rarity, string? minRarityOverride = null)
     {
-        if (string.Equals(MinLootAlertRarity, "Off", StringComparison.OrdinalIgnoreCase))
+        string minRarity = string.IsNullOrWhiteSpace(minRarityOverride) ? MinLootAlertRarity : minRarityOverride;
+        if (string.Equals(minRarity, "Off", StringComparison.OrdinalIgnoreCase))
             return false;
         if (string.IsNullOrEmpty(rarity))
             return false;
-        int minRank = RarityOrder.TryGetValue(MinLootAlertRarity, out int m) ? m : 4;
+        int minRank = RarityOrder.TryGetValue(minRarity, out int m) ? m : 4;
         int rank = RarityOrder.TryGetValue(rarity, out int r) ? r : 0;
         return rank >= minRank;
     }

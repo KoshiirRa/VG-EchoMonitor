@@ -318,6 +318,7 @@ namespace EchoMonitor
             var sb = new StringBuilder(4096);
             sb.Append('{');
             sb.Append("\"inGame\":"); AppendBool(sb, inGame);
+            if (Plugin.CurrentConfig != null) { sb.Append(",\"discordAlerts\":"); sb.Append(Plugin.CurrentConfig.GetDiscordAlertsJson()); }
             sb.Append(",\"timestamp\":"); AppendString(sb, DateTime.UtcNow.ToString("o"));
             sb.Append(",\"saveId\":"); AppendString(sb, saveId ?? string.Empty);
             sb.Append(",\"sessionStartedAt\":"); AppendString(sb, sessionStartedAt ?? string.Empty);

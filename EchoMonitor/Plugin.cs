@@ -40,6 +40,7 @@ namespace EchoMonitor
 
         private Harmony _harmony;
         private EchoConfig _config;
+        public static EchoConfig CurrentConfig => Instance?._config;
         private MainThreadDispatcher _dispatcher;
         private TelemetryCollector _collector;
         private StuckDetector _stuckDetector;
