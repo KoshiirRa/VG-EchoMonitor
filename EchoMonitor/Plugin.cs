@@ -83,6 +83,7 @@ namespace EchoMonitor
             EchoPatches.OnWaveSpawned = wave => _killTracker.RecordWave(wave);
 
             _harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
+            Patches.InventoryTriggerPatches.Apply(_harmony);
             EchoPatches.Apply(_harmony);
 
             UnityEngine.Application.quitting += Shutdown;

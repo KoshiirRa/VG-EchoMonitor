@@ -212,6 +212,7 @@ namespace EchoMonitor
         public string Size { get; set; } = string.Empty;
         public string EquipmentType { get; set; } = string.Empty;
         public int Gained { get; set; }
+        public string TriggerSource { get; set; } = "loot";
         public List<string> Substats { get; set; } = new List<string>();
         public List<ModuleAspectInfo> Aspects { get; set; } = new List<ModuleAspectInfo>();
     }

@@ -781,6 +781,7 @@ namespace EchoMonitor
                 sb.Append(",\"rarity\":"); AppendString(sb, m.Rarity);
                 sb.Append(",\"itemLevel\":"); sb.Append(m.ItemLevel.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"equipmentType\":"); AppendString(sb, m.EquipmentType);
+                sb.Append(",\"triggerSource\":"); AppendString(sb, m.TriggerSource ?? "loot");
                 sb.Append(",\"gained\":"); sb.Append(m.Gained.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"substats\":"); AppendStringList(sb, m.Substats);
                 sb.Append(",\"aspects\":[");

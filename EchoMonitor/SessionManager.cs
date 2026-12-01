@@ -698,7 +698,8 @@ namespace EchoMonitor
                             Rarity = rarity,
                             ItemLevel = ilvl,
                             EquipmentType = eqType,
-                            Gained = diff
+                            Gained = diff,
+                            TriggerSource = Patches.InventoryTriggerPatches.GetLastTriggerSource(name, rarity, ilvl)
                         };
                         if (c.ModuleSubstats != null && c.ModuleSubstats.TryGetValue(kv.Key, out var subs) && subs != null)
                         {

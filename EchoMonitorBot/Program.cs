@@ -501,7 +501,8 @@ public static class Program
                 if (gained > prev)
                 {
                     SeenModuleCounts[key] = gained;
-                    if (_config.RarityMeetsThreshold(rarity))
+                    string triggerSource = GetStr(mod, "triggerSource", "loot");
+                    if (_config.RarityMeetsThreshold(rarity) && _config.TriggerSourceAllowed(triggerSource))
                     {
                         int diff = gained - prev;
                         var lines = new List<string> { $"**{name}** (iLvl {ilvl}) x{diff}" };
