@@ -18,6 +18,9 @@ namespace EchoEnhanced
         public ConfigEntry<bool> AutoSellScanOnLoad { get; }
         public ConfigEntry<bool> AutoSellDiscordAlert { get; }
         public ConfigEntry<bool> AutoSellVerboseLog { get; }
+        public ConfigEntry<bool> AutoSellTriggerOnLoot { get; }
+        public ConfigEntry<bool> AutoSellTriggerOnUnequip { get; }
+        public ConfigEntry<bool> AutoSellTriggerOnMissionReward { get; }
         public ConfigEntry<KeyboardShortcut> AutoSellScanHotkey { get; }
 
         public ConfigEntry<bool> AutoBuyEnabled { get; }
@@ -124,6 +127,24 @@ namespace EchoEnhanced
                 "VerboseLog",
                 false,
                 "Log detailed Auto-Sell evaluation info for equippable items.");
+
+            AutoSellTriggerOnLoot = config.Bind(
+                "AutoSell",
+                "TriggerOnLoot",
+                true,
+                "When true, trigger Auto-Sell when items are looted or deposited into player inventory.");
+
+            AutoSellTriggerOnUnequip = config.Bind(
+                "AutoSell",
+                "TriggerOnUnequip",
+                false,
+                "When true, trigger Auto-Sell when unequipping or swapping turrets, modules, or boosters from a ship.");
+
+            AutoSellTriggerOnMissionReward = config.Bind(
+                "AutoSell",
+                "TriggerOnMissionReward",
+                true,
+                "When true, trigger Auto-Sell when items are received as mission rewards.");
 
             AutoSellScanHotkey = config.Bind(
                 "AutoSell",

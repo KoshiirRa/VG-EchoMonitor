@@ -13,6 +13,13 @@ using Source.Player;
 
 namespace EchoEnhanced.AutoSell
 {
+    public enum AutoSellTriggerSource
+    {
+        Loot,
+        Unequip,
+        MissionReward
+    }
+
     public sealed class SellScanResult
     {
         public int InventoriesScanned { get; set; }
@@ -193,6 +200,9 @@ namespace EchoEnhanced.AutoSell
                 { "scanOnLoad", _config.AutoSellScanOnLoad.Value },
                 { "discordAlert", _config.AutoSellDiscordAlert.Value },
                 { "verboseLog", _config.AutoSellVerboseLog.Value },
+                { "triggerOnLoot", _config.AutoSellTriggerOnLoot.Value },
+                { "triggerOnUnequip", _config.AutoSellTriggerOnUnequip.Value },
+                { "triggerOnMissionReward", _config.AutoSellTriggerOnMissionReward.Value },
                 { "ruleCount", ruleCount },
                 { "enabledRuleCount", enabledCount },
                 { "sessionSoldCount", soldCount },
@@ -219,6 +229,9 @@ namespace EchoEnhanced.AutoSell
                 if (obj["scanOnLoad"].IsBoolean) _config.AutoSellScanOnLoad.Value = obj["scanOnLoad"].AsBoolean;
                 if (obj["discordAlert"].IsBoolean) _config.AutoSellDiscordAlert.Value = obj["discordAlert"].AsBoolean;
                 if (obj["verboseLog"].IsBoolean) _config.AutoSellVerboseLog.Value = obj["verboseLog"].AsBoolean;
+                if (obj["triggerOnLoot"].IsBoolean) _config.AutoSellTriggerOnLoot.Value = obj["triggerOnLoot"].AsBoolean;
+                if (obj["triggerOnUnequip"].IsBoolean) _config.AutoSellTriggerOnUnequip.Value = obj["triggerOnUnequip"].AsBoolean;
+                if (obj["triggerOnMissionReward"].IsBoolean) _config.AutoSellTriggerOnMissionReward.Value = obj["triggerOnMissionReward"].AsBoolean;
 
                 return new JsonObject { { "ok", true } }.ToString();
             }
@@ -232,9 +245,34 @@ namespace EchoEnhanced.AutoSell
         /// Queues a newly added item to be evaluated on the next Update() frame,
         /// avoiding mutating the inventory inside Inventory.Add's postfix.
         /// </summary>
-        public void EnqueueCandidate(Inventory inventory, Inventory.InventoryItem entry)
+        public bool IsTriggerEnabled(AutoSellTriggerSource triggerSource)
+        {
+            switch (triggerSource)
+            {
+                case AutoSellTriggerSource.Unequip:
+                    return _config.AutoSellTriggerOnUnequip.Value;
+                case AutoSellTriggerSource.MissionReward:
+                    return _config.AutoSellTriggerOnMissionReward.Value;
+                case AutoSellTriggerSource.Loot:
+                default:
+                    return _config.AutoSellTriggerOnLoot.Value;
+            }
+        }
+
+        public void EnqueueCandidate(
+            Inventory inventory,
+            Inventory.InventoryItem entry,
+            AutoSellTriggerSource triggerSource = AutoSellTriggerSource.Loot)
         {
             if (!_config.Enabled.Value || !_config.AutoSellEnabled.Value) return;
+            if (!IsTriggerEnabled(triggerSource))
+            {
+                if (_config.AutoSellVerboseLog.Value && entry?.item != null)
+                {
+                    Plugin.Log?.LogInfo($"[AutoSell] Skipping {entry.item.displayName}: trigger '{triggerSource}' is disabled.");
+                }
+                return;
+            }
             if (inventory == null || entry == null || entry.item == null) return;
             if (entry.favourite) return;
             if (!entry.item.canSell || entry.item.sellValue <= 0L) return;

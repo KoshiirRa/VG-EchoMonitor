@@ -1690,6 +1690,15 @@
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
               <input id="chk-autosell-verbose" type="checkbox"> <span>Verbose Log</span>
             </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Auto-sell items when looted or deposited into inventory">
+              <input id="chk-autosell-trigger-loot" type="checkbox"> <span>Trigger: Loot</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Auto-sell items when unequipping or swapping turrets, modules, or boosters">
+              <input id="chk-autosell-trigger-unequip" type="checkbox"> <span>Trigger: Unequip</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Auto-sell items received as mission rewards">
+              <input id="chk-autosell-trigger-mission" type="checkbox"> <span>Trigger: Mission Rewards</span>
+            </label>
           </div>
 
           <div class="section-heading">
@@ -3685,6 +3694,9 @@
       $("chk-autosell-dryrun").checked = !!asell.dryRun;
       $("chk-autosell-scanload").checked = !!asell.scanOnLoad;
       $("chk-autosell-verbose").checked = !!asell.verboseLog;
+      $("chk-autosell-trigger-loot").checked = asell.triggerOnLoot !== false;
+      $("chk-autosell-trigger-unequip").checked = !!asell.triggerOnUnequip;
+      $("chk-autosell-trigger-mission").checked = asell.triggerOnMissionReward !== false;
       $("autosell-rules-path").textContent = asell.rulesPath || "";
       $("autosell-session-stats").textContent = "Session: " + (asell.sessionSoldCount || 0) + " sold · +" + Math.round(asell.sessionCreditsEarned || 0).toLocaleString() + " cr";
       renderAutoSellEvents(asell.recentEvents || []);
@@ -4623,7 +4635,10 @@
         armoryOnly: $("chk-autosell-armory").checked,
         dryRun: $("chk-autosell-dryrun").checked,
         scanOnLoad: $("chk-autosell-scanload").checked,
-        verboseLog: $("chk-autosell-verbose").checked
+        verboseLog: $("chk-autosell-verbose").checked,
+        triggerOnLoot: $("chk-autosell-trigger-loot").checked,
+        triggerOnUnequip: $("chk-autosell-trigger-unequip").checked,
+        triggerOnMissionReward: $("chk-autosell-trigger-mission").checked
       };
       const resp = await fetch("/api/enhanced/autosell/config", {
         method: "POST",
@@ -4637,7 +4652,7 @@
     }
   }
 
-  ["chk-autosell-enabled", "chk-autosell-armory", "chk-autosell-dryrun", "chk-autosell-scanload", "chk-autosell-verbose"].forEach((id) => {
+  ["chk-autosell-enabled", "chk-autosell-armory", "chk-autosell-dryrun", "chk-autosell-scanload", "chk-autosell-verbose", "chk-autosell-trigger-loot", "chk-autosell-trigger-unequip", "chk-autosell-trigger-mission"].forEach((id) => {
     $(id).addEventListener("change", saveAutoSellConfig);
   });
 
