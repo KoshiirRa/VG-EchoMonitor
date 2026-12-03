@@ -7,6 +7,7 @@ using EchoEnhanced.AspectExtraction;
 using EchoEnhanced.AutoBuy;
 using EchoEnhanced.AutoFavorite;
 using EchoEnhanced.AutoSell;
+using EchoEnhanced.CrossSystemAutopilot;
 using EchoEnhanced.DroneLoadouts;
 using EchoEnhanced.NaturalLanguage;
 using EchoEnhanced.Patches;
@@ -28,6 +29,7 @@ namespace EchoEnhanced
         private AutoSellEngine _autoSell;
         private AutoBuyEngine _autoBuy;
         private AspectExtractionEngine _aspects;
+        private CrossSystemPoiFinder _crossSystemFinder;
         private DroneLoadoutEngine _droneLoadouts;
         private DroneLoadoutOverlay _droneOverlay;
         private DirectLlmClient _directLlm;
@@ -50,6 +52,7 @@ namespace EchoEnhanced
             _autoSell = new AutoSellEngine(_config, _autoFavorite, Paths.ConfigPath);
             _autoBuy = new AutoBuyEngine(_config, Paths.ConfigPath);
             _aspects = new AspectExtractionEngine(_config, Paths.ConfigPath);
+            _crossSystemFinder = new CrossSystemPoiFinder(_config, Config);
             _droneLoadouts = new DroneLoadoutEngine(_config, Paths.ConfigPath);
             _droneOverlay = new DroneLoadoutOverlay(_droneLoadouts, _config);
             _directLlm = new DirectLlmClient(Paths.ConfigPath);
@@ -58,12 +61,14 @@ namespace EchoEnhanced
             InventoryPatches.AutoFavorite = _autoFavorite;
             InventoryPatches.AutoSell = _autoSell;
             DroneLoadoutPatches.Engine = _droneLoadouts;
+            CrossSystemAutopilotPatches.Finder = _crossSystemFinder;
             InventoryPatches.Aspects = _aspects;
             AspectExtractionPatches.Engine = _aspects;
 
             _harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
             InventoryPatches.Apply(_harmony);
             DroneLoadoutPatches.Apply(_harmony);
+            CrossSystemAutopilotPatches.Apply(_harmony);
             AspectExtractionPatches.Apply(_harmony);
 
             RegisterEchoMonitorRoutes();
@@ -83,10 +88,14 @@ namespace EchoEnhanced
                     { "autoSell", _autoSell.GetStatusObject() },
                     { "autoBuy", _autoBuy.GetStatusObject() },
                     { "aspectExtraction", _aspects.GetStatusObject() },
+                    { "crossSystem", _crossSystemFinder.GetStatusObject() },
                     { "droneLoadouts", _droneLoadouts.GetStatusObject() },
                     { "aiSearch", _nlRules.GetStatusObject() }
                 }.ToString();
             });
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/crosssystem/config",
+                body => _crossSystemFinder.UpdateConfigJson(body));
 
             EchoMonitor.Plugin.RegisterExtensionRoute("GET", "/api/enhanced/autofav/rules",
                 _ => _autoFavorite.GetRulesJson());

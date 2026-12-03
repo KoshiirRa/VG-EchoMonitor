@@ -1600,6 +1600,7 @@
           <button type="button" class="btn enhanced-subtab" data-subtab="autosell" style="font-weight:600">Auto-Sell <span id="subcount-autosell" class="mono muted" style="margin-left:4px">0/0</span></button>
           <button type="button" class="btn enhanced-subtab" data-subtab="autobuy" style="font-weight:600">Auto-Buy <span id="subcount-autobuy" class="mono muted" style="margin-left:4px">0/0</span></button>
           <button type="button" class="btn enhanced-subtab" data-subtab="drones" style="font-weight:600">Drone Loadouts <span id="subcount-drones" class="mono muted" style="margin-left:4px">0</span></button>
+          <button type="button" class="btn enhanced-subtab" data-subtab="crosssystem" style="font-weight:600">Cross-System <span id="subcount-crosssystem" class="mono muted" style="margin-left:4px">--</span></button>
           <button type="button" class="btn enhanced-subtab" data-subtab="aspects" style="font-weight:600">Aspects <span id="subcount-aspects" class="mono muted" style="margin-left:4px">0</span></button>
         </div>
 
@@ -1935,6 +1936,62 @@
             </div>
           </div>
           <div id="drones-presets-container"></div>
+        </div>
+
+        <!-- Sub-tab: Cross-System Autopilot -->
+        <div id="enhanced-sub-crosssystem" class="hidden">
+          <div class="section-heading">
+            <span>Cross-System Autopilot <span id="crosssystem-status-badge" class="mono muted" style="font-size:11px;margin-left:8px"></span></span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="btn-crosssystem-refresh" class="btn" type="button">Refresh</button>
+              <button id="btn-crosssystem-save" class="btn" type="button" style="font-weight:600">Save Settings</button>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:14px">
+            <div style="font-weight:600;margin-bottom:8px;font-size:12px">Activities</div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input id="chk-cs-enabled" type="checkbox"> <span>Cross-System Fallback Enabled</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input id="chk-cs-mining" type="checkbox"> <span>Mining</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input id="chk-cs-salvage" type="checkbox"> <span>Salvage</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input id="chk-cs-combat" type="checkbox"> <span>Combat</span>
+              </label>
+            </div>
+
+            <div style="font-weight:600;margin-bottom:8px;font-size:12px">Range &amp; Safety Filters</div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+              <label style="font-size:12px">Max Jumps: <input id="inp-cs-maxjumps" type="number" min="0" max="20" class="filter-select" style="width:72px"></label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input id="chk-cs-samesector" type="checkbox"> <span>Same Sector Only</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input id="chk-cs-discovered" type="checkbox"> <span>Discovered Systems Only</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+                <input id="chk-cs-skiphostile" type="checkbox"> <span>Skip Hostile Systems</span>
+              </label>
+            </div>
+
+            <div style="font-weight:600;margin-bottom:8px;font-size:12px">System Level Filters <span class="muted" style="font-weight:400">(0 = no limit)</span></div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:10px">
+              <label style="font-size:12px">Min Level: <input id="inp-cs-minlevel" type="number" min="0" max="999" class="filter-select" style="width:80px"></label>
+              <label style="font-size:12px">Max Level: <input id="inp-cs-maxlevel" type="number" min="0" max="999" class="filter-select" style="width:80px"></label>
+              <label style="font-size:12px">Max Above Current: <input id="inp-cs-maxabove" type="number" min="0" max="999" class="filter-select" style="width:80px"></label>
+              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-left:auto">
+                <input id="chk-cs-verbose" type="checkbox"> <span class="muted">Verbose Log</span>
+              </label>
+            </div>
+            <div class="muted" style="font-size:11px">
+              Triggers only when ECHO finds no suitable Mining, Salvage, or Combat POI in the current system and ECHO's <code>No Travel</code> toggle is off. Searches closest jump-gate hops first.
+            </div>
+          </div>
         </div>
 
         <!-- Shared Visual Rule Editor (Auto-Favorite / Auto-Sell / Auto-Buy) -->
@@ -4292,11 +4349,15 @@
       $("enhanced-sub-autobuy").classList.toggle("hidden", target !== "autobuy");
       $("enhanced-sub-drones").classList.toggle("hidden", target !== "drones");
       $("enhanced-sub-aspects").classList.toggle("hidden", target !== "aspects");
+      $("enhanced-sub-crosssystem").classList.toggle("hidden", target !== "crosssystem");
       if (target === "drones") {
         loadDroneLoadoutsTab();
       }
       if (target === "aspects") {
         loadAspectsTab();
+      }
+      if (target === "crosssystem") {
+        loadCrossSystemTab();
       }
     });
   });
@@ -4543,6 +4604,63 @@
     const res = await r.json();
     showToast(res.ok ? "Saved ECHO Drone Loadout settings." : (res.error || "Save failed."), !res.ok);
     loadDroneLoadoutsTab();
+  });
+
+  async function loadCrossSystemTab() {
+    try {
+      const resp = await fetch("/api/enhanced/status", { cache: "no-store" });
+      if (!resp.ok) return;
+      const st = await resp.json();
+      const cs = st.crossSystem || {};
+
+      $("subcount-crosssystem").textContent = cs.enabled ? (String(cs.maxJumps ?? 0) + "j") : "off";
+      const lastInfo = cs.lastTargetSystem
+        ? (" · Last: " + (cs.lastActivity || "POI") + " → " + (cs.lastTargetPoi || "?") + " in " + cs.lastTargetSystem + " (" + (cs.lastTargetJumps || 1) + "j)")
+        : "";
+      $("crosssystem-status-badge").textContent = (cs.enabled ? ("Active (max " + (cs.maxJumps ?? 0) + " jumps)") : "Disabled") + lastInfo;
+
+      $("chk-cs-enabled").checked = cs.enabled !== false;
+      $("chk-cs-mining").checked = cs.miningEnabled !== false;
+      $("chk-cs-salvage").checked = cs.salvageEnabled !== false;
+      $("chk-cs-combat").checked = cs.combatEnabled !== false;
+      $("chk-cs-samesector").checked = !!cs.sameSectorOnly;
+      $("chk-cs-discovered").checked = cs.discoveredOnly !== false;
+      $("chk-cs-skiphostile").checked = cs.skipHostileSystems !== false;
+      $("chk-cs-verbose").checked = !!cs.verboseLog;
+
+      if (document.activeElement !== $("inp-cs-maxjumps")) $("inp-cs-maxjumps").value = cs.maxJumps ?? 3;
+      if (document.activeElement !== $("inp-cs-minlevel")) $("inp-cs-minlevel").value = cs.minSystemLevel ?? 0;
+      if (document.activeElement !== $("inp-cs-maxlevel")) $("inp-cs-maxlevel").value = cs.maxSystemLevel ?? 0;
+      if (document.activeElement !== $("inp-cs-maxabove")) $("inp-cs-maxabove").value = cs.maxLevelAboveCurrent ?? 0;
+    } catch (e) {
+      console.error("Failed to load cross-system autopilot settings:", e);
+    }
+  }
+
+  $("btn-crosssystem-refresh")?.addEventListener("click", () => loadCrossSystemTab());
+  $("btn-crosssystem-save")?.addEventListener("click", async () => {
+    const payload = {
+      enabled: $("chk-cs-enabled").checked,
+      miningEnabled: $("chk-cs-mining").checked,
+      salvageEnabled: $("chk-cs-salvage").checked,
+      combatEnabled: $("chk-cs-combat").checked,
+      maxJumps: Math.max(0, Math.min(20, parseInt($("inp-cs-maxjumps").value || "0", 10) || 0)),
+      sameSectorOnly: $("chk-cs-samesector").checked,
+      discoveredOnly: $("chk-cs-discovered").checked,
+      skipHostileSystems: $("chk-cs-skiphostile").checked,
+      minSystemLevel: Math.max(0, parseInt($("inp-cs-minlevel").value || "0", 10) || 0),
+      maxSystemLevel: Math.max(0, parseInt($("inp-cs-maxlevel").value || "0", 10) || 0),
+      maxLevelAboveCurrent: Math.max(0, parseInt($("inp-cs-maxabove").value || "0", 10) || 0),
+      verboseLog: $("chk-cs-verbose").checked
+    };
+    const r = await fetch("/api/enhanced/crosssystem/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const res = await r.json();
+    showToast(res.ok ? "Saved Cross-System Autopilot settings." : (res.error || "Save failed."), !res.ok);
+    loadCrossSystemTab();
   });
 
   function summarizeGenericRule(r) {
