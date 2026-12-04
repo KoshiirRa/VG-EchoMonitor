@@ -40,6 +40,19 @@ namespace EchoEnhanced
         public ConfigEntry<KeyboardShortcut> DroneSalvageHotkey { get; }
         public ConfigEntry<KeyboardShortcut> DroneMiningHotkey { get; }
 
+        public ConfigEntry<bool> CrossSystemEnabled { get; }
+        public ConfigEntry<bool> CrossSystemMiningEnabled { get; }
+        public ConfigEntry<bool> CrossSystemSalvageEnabled { get; }
+        public ConfigEntry<bool> CrossSystemCombatEnabled { get; }
+        public ConfigEntry<int> CrossSystemMaxJumps { get; }
+        public ConfigEntry<bool> CrossSystemSameSectorOnly { get; }
+        public ConfigEntry<bool> CrossSystemDiscoveredOnly { get; }
+        public ConfigEntry<bool> CrossSystemSkipHostileSystems { get; }
+        public ConfigEntry<int> CrossSystemMinSystemLevel { get; }
+        public ConfigEntry<int> CrossSystemMaxSystemLevel { get; }
+        public ConfigEntry<int> CrossSystemMaxLevelAboveCurrent { get; }
+        public ConfigEntry<bool> CrossSystemVerboseLog { get; }
+
         public ConfigEntry<bool> AspectExtractEnabled { get; }
         public ConfigEntry<bool> AspectExtractDryRun { get; }
         public ConfigEntry<float> AspectExtractIntervalMinutes { get; }
@@ -304,6 +317,78 @@ namespace EchoEnhanced
                 "MiningPresetHotkey",
                 new KeyboardShortcut(UnityEngine.KeyCode.Alpha3, UnityEngine.KeyCode.LeftAlt),
                 "Hotkey to apply the bound Mining drone preset to the active fleet.");
+
+            CrossSystemEnabled = config.Bind(
+                "CrossSystemAutopilot",
+                "Enabled",
+                true,
+                "Allow ECHO autopilot to search neighboring systems when no suitable Mining, Salvage, or Combat POI is available in the current system.");
+
+            CrossSystemMiningEnabled = config.Bind(
+                "CrossSystemAutopilot",
+                "MiningEnabled",
+                true,
+                "Allow cross-system search for Mining POIs when the current system has no suitable mining asteroids.");
+
+            CrossSystemSalvageEnabled = config.Bind(
+                "CrossSystemAutopilot",
+                "SalvageEnabled",
+                true,
+                "Allow cross-system search for Salvage POIs when the current system has no suitable salvage.");
+
+            CrossSystemCombatEnabled = config.Bind(
+                "CrossSystemAutopilot",
+                "CombatEnabled",
+                true,
+                "Allow cross-system search for Combat POIs when the current system has no suitable combat targets.");
+
+            CrossSystemMaxJumps = config.Bind(
+                "CrossSystemAutopilot",
+                "MaxJumps",
+                3,
+                "Maximum number of jump-gate hops from the current system to search (0 = current system only).");
+
+            CrossSystemSameSectorOnly = config.Bind(
+                "CrossSystemAutopilot",
+                "SameSectorOnly",
+                false,
+                "When true, only search systems in the same sector as the current system.");
+
+            CrossSystemDiscoveredOnly = config.Bind(
+                "CrossSystemAutopilot",
+                "DiscoveredSystemsOnly",
+                true,
+                "When true, only consider systems the player has already discovered.");
+
+            CrossSystemSkipHostileSystems = config.Bind(
+                "CrossSystemAutopilot",
+                "SkipHostileSystems",
+                true,
+                "When true, skip systems whose controlling faction is hostile to the player.");
+
+            CrossSystemMinSystemLevel = config.Bind(
+                "CrossSystemAutopilot",
+                "MinSystemLevel",
+                0,
+                "Minimum system level to consider (0 = no minimum).");
+
+            CrossSystemMaxSystemLevel = config.Bind(
+                "CrossSystemAutopilot",
+                "MaxSystemLevel",
+                0,
+                "Maximum system level to consider (0 = no maximum).");
+
+            CrossSystemMaxLevelAboveCurrent = config.Bind(
+                "CrossSystemAutopilot",
+                "MaxLevelAboveCurrent",
+                0,
+                "Maximum levels above the current system's level to consider (0 = no limit).");
+
+            CrossSystemVerboseLog = config.Bind(
+                "CrossSystemAutopilot",
+                "VerboseLog",
+                false,
+                "Log detailed cross-system POI search decisions to BepInEx/LogOutput.log.");
         }
     }
 }
