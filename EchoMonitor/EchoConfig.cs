@@ -6,6 +6,8 @@ namespace EchoMonitor
 {
     public sealed class EchoConfig
     {
+        private readonly ConfigFile _configFile;
+
         public ConfigEntry<bool> Enabled { get; }
         public ConfigEntry<int> Port { get; }
         public ConfigEntry<bool> AllowRemote { get; }
@@ -20,9 +22,22 @@ namespace EchoMonitor
         public ConfigEntry<bool> DiscordLootAlertOnLoot { get; }
         public ConfigEntry<bool> DiscordLootAlertOnUnequip { get; }
         public ConfigEntry<bool> DiscordLootAlertOnMissionReward { get; }
+        public ConfigEntry<bool> DiscordAlertOnBlueprintReady { get; }
+        public ConfigEntry<bool> DiscordAlertOnStuckEcho { get; }
+        public ConfigEntry<bool> DiscordAlertOnRaidSiege { get; }
+        public ConfigEntry<bool> DiscordAlertOnOutpostStorageFull { get; }
+        public ConfigEntry<bool> DiscordAlertOnOfflineCrash { get; }
+        public ConfigEntry<bool> DiscordAlertOnCleanShutdown { get; }
+        public ConfigEntry<int> DiscordOfflineAlertSeconds { get; }
+        public ConfigEntry<int> DiscordDigestIntervalMinutes { get; }
+        public ConfigEntry<bool> DiscordSiegeMentionsEnabled { get; }
+        public ConfigEntry<string> DiscordSiegeMentionUserIds { get; }
+        public ConfigEntry<bool> DiscordExitOnCleanShutdown { get; }
 
         public EchoConfig(ConfigFile config)
         {
+            _configFile = config;
+
             Enabled = config.Bind(
                 "General",
                 "Enabled",
@@ -107,6 +122,72 @@ namespace EchoMonitor
                 true,
                 "Send Discord item-detection alerts when items are received as mission rewards.");
 
+            DiscordAlertOnBlueprintReady = config.Bind(
+                "DiscordAlerts",
+                "AlertOnBlueprintReady",
+                true,
+                "Send Discord alerts when a ship blueprint reaches 100% and can be unlocked.");
+
+            DiscordAlertOnStuckEcho = config.Bind(
+                "DiscordAlerts",
+                "AlertOnStuckEcho",
+                true,
+                "Send Discord alerts when ECHO is detected as stuck.");
+
+            DiscordAlertOnRaidSiege = config.Bind(
+                "DiscordAlerts",
+                "AlertOnRaidSiege",
+                true,
+                "Send Discord alerts when an empire raid or siege is detected.");
+
+            DiscordAlertOnOutpostStorageFull = config.Bind(
+                "DiscordAlerts",
+                "AlertOnOutpostStorageFull",
+                true,
+                "Send Discord alerts when outpost storage reaches 95% capacity.");
+
+            DiscordAlertOnOfflineCrash = config.Bind(
+                "DiscordAlerts",
+                "AlertOnOfflineCrash",
+                true,
+                "Send Discord alerts when EchoMonitor goes offline unexpectedly (possible crash).");
+
+            DiscordAlertOnCleanShutdown = config.Bind(
+                "DiscordAlerts",
+                "AlertOnCleanShutdown",
+                true,
+                "Send a Discord notice when Vanguard Galaxy closes cleanly.");
+
+            DiscordOfflineAlertSeconds = config.Bind(
+                "DiscordAlerts",
+                "OfflineAlertSeconds",
+                30,
+                "Seconds EchoMonitor must be unreachable before posting an offline/crash alert (minimum 5).");
+
+            DiscordDigestIntervalMinutes = config.Bind(
+                "DiscordAlerts",
+                "DigestIntervalMinutes",
+                60,
+                "Interval in minutes between periodic Discord session digest summaries (0 = disabled).");
+
+            DiscordSiegeMentionsEnabled = config.Bind(
+                "DiscordAlerts",
+                "SiegeMentionsEnabled",
+                true,
+                "Mention configured Discord user IDs on Empire Raid/Siege alerts.");
+
+            DiscordSiegeMentionUserIds = config.Bind(
+                "DiscordAlerts",
+                "SiegeMentionUserIds",
+                string.Empty,
+                "Optional comma-separated Discord user IDs to @mention on Empire Raid/Siege alerts. When empty, falls back to SIEGE_MENTION_USER_IDS in echomonitor_bot.json / .env.");
+
+            DiscordExitOnCleanShutdown = config.Bind(
+                "DiscordBot",
+                "ExitOnCleanShutdown",
+                true,
+                "Whether EchoMonitorBot should exit automatically when Vanguard Galaxy closes cleanly.");
+
             if (string.IsNullOrWhiteSpace(AuthToken.Value))
             {
                 AuthToken.Value = GenerateToken();
@@ -114,13 +195,49 @@ namespace EchoMonitor
             }
         }
 
+        private static string EscapeJson(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return string.Empty;
+            return s.Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "");
+        }
+
         public string GetDiscordAlertsJson()
         {
-            string rarity = (DiscordMinLootAlertRarity.Value ?? "Exotic").Trim();
+            string rarity = EscapeJson((DiscordMinLootAlertRarity.Value ?? "Exotic").Trim());
             string loot = DiscordLootAlertOnLoot.Value ? "true" : "false";
             string unequip = DiscordLootAlertOnUnequip.Value ? "true" : "false";
             string mission = DiscordLootAlertOnMissionReward.Value ? "true" : "false";
-            return $"{{\"minLootAlertRarity\":\"{rarity}\",\"lootAlertOnLoot\":{loot},\"lootAlertOnUnequip\":{unequip},\"lootAlertOnMissionReward\":{mission}}}";
+            string bpReady = DiscordAlertOnBlueprintReady.Value ? "true" : "false";
+            string stuckEcho = DiscordAlertOnStuckEcho.Value ? "true" : "false";
+            string raidSiege = DiscordAlertOnRaidSiege.Value ? "true" : "false";
+            string outpostFull = DiscordAlertOnOutpostStorageFull.Value ? "true" : "false";
+            string offlineCrash = DiscordAlertOnOfflineCrash.Value ? "true" : "false";
+            string cleanShutdown = DiscordAlertOnCleanShutdown.Value ? "true" : "false";
+            int offlineSecs = Math.Max(5, DiscordOfflineAlertSeconds.Value);
+            int digestMins = Math.Max(0, DiscordDigestIntervalMinutes.Value);
+            string siegeMentionsEnabled = DiscordSiegeMentionsEnabled.Value ? "true" : "false";
+            string siegeMentionIds = EscapeJson((DiscordSiegeMentionUserIds.Value ?? string.Empty).Trim());
+            string autoLaunch = AutoLaunchBot.Value ? "true" : "false";
+            string exitOnClean = DiscordExitOnCleanShutdown.Value ? "true" : "false";
+
+            return "{"
+                + $"\"minLootAlertRarity\":\"{rarity}\","
+                + $"\"lootAlertOnLoot\":{loot},"
+                + $"\"lootAlertOnUnequip\":{unequip},"
+                + $"\"lootAlertOnMissionReward\":{mission},"
+                + $"\"alertOnBlueprintReady\":{bpReady},"
+                + $"\"alertOnStuckEcho\":{stuckEcho},"
+                + $"\"alertOnRaidSiege\":{raidSiege},"
+                + $"\"alertOnOutpostStorageFull\":{outpostFull},"
+                + $"\"alertOnOfflineCrash\":{offlineCrash},"
+                + $"\"alertOnCleanShutdown\":{cleanShutdown},"
+                + $"\"offlineAlertSeconds\":{offlineSecs},"
+                + $"\"digestIntervalMinutes\":{digestMins},"
+                + $"\"siegeMentionsEnabled\":{siegeMentionsEnabled},"
+                + $"\"siegeMentionUserIds\":\"{siegeMentionIds}\","
+                + $"\"autoLaunchBot\":{autoLaunch},"
+                + $"\"exitOnCleanShutdown\":{exitOnClean}"
+                + "}";
         }
 
         public string UpdateDiscordAlertsJson(string rawJson)
@@ -141,11 +258,25 @@ namespace EchoMonitor
                 if (obj["lootAlertOnLoot"].IsBoolean) DiscordLootAlertOnLoot.Value = obj["lootAlertOnLoot"].AsBoolean;
                 if (obj["lootAlertOnUnequip"].IsBoolean) DiscordLootAlertOnUnequip.Value = obj["lootAlertOnUnequip"].AsBoolean;
                 if (obj["lootAlertOnMissionReward"].IsBoolean) DiscordLootAlertOnMissionReward.Value = obj["lootAlertOnMissionReward"].AsBoolean;
+                if (obj["alertOnBlueprintReady"].IsBoolean) DiscordAlertOnBlueprintReady.Value = obj["alertOnBlueprintReady"].AsBoolean;
+                if (obj["alertOnStuckEcho"].IsBoolean) DiscordAlertOnStuckEcho.Value = obj["alertOnStuckEcho"].AsBoolean;
+                if (obj["alertOnRaidSiege"].IsBoolean) DiscordAlertOnRaidSiege.Value = obj["alertOnRaidSiege"].AsBoolean;
+                if (obj["alertOnOutpostStorageFull"].IsBoolean) DiscordAlertOnOutpostStorageFull.Value = obj["alertOnOutpostStorageFull"].AsBoolean;
+                if (obj["alertOnOfflineCrash"].IsBoolean) DiscordAlertOnOfflineCrash.Value = obj["alertOnOfflineCrash"].AsBoolean;
+                if (obj["alertOnCleanShutdown"].IsBoolean) DiscordAlertOnCleanShutdown.Value = obj["alertOnCleanShutdown"].AsBoolean;
+                if (obj["offlineAlertSeconds"].IsNumber) DiscordOfflineAlertSeconds.Value = Math.Max(5, obj["offlineAlertSeconds"].AsInteger);
+                if (obj["digestIntervalMinutes"].IsNumber) DiscordDigestIntervalMinutes.Value = Math.Max(0, obj["digestIntervalMinutes"].AsInteger);
+                if (obj["siegeMentionsEnabled"].IsBoolean) DiscordSiegeMentionsEnabled.Value = obj["siegeMentionsEnabled"].AsBoolean;
+                if (obj["siegeMentionUserIds"].IsString) DiscordSiegeMentionUserIds.Value = (obj["siegeMentionUserIds"].AsString ?? string.Empty).Trim();
+                if (obj["autoLaunchBot"].IsBoolean) AutoLaunchBot.Value = obj["autoLaunchBot"].AsBoolean;
+                if (obj["exitOnCleanShutdown"].IsBoolean) DiscordExitOnCleanShutdown.Value = obj["exitOnCleanShutdown"].AsBoolean;
+
+                _configFile.Save();
                 return "{\"ok\":true,\"config\":" + GetDiscordAlertsJson() + "}";
             }
             catch (Exception ex)
             {
-                string msg = (ex.Message ?? "Invalid JSON").Replace("\\", "\\\\").Replace("\"", "\\\"");
+                string msg = EscapeJson(ex.Message ?? "Invalid JSON");
                 return $"{{\"ok\":false,\"error\":\"{msg}\"}}";
             }
         }

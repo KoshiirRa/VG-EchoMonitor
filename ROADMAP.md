@@ -16,6 +16,7 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 - **Milestone 9 (Complete — v0.5)** ✅ Auto-Sell & Auto-Buy Engines (`EchoEnhanced`) — Rule-based automatic selling of non-favourited equipment (protecting favourites, mission items, and Auto-Favorite matches; includes **Data Fragments** preset and `Ctrl+F10` scan) and automatic store purchasing of unknown blueprints, **Officer Upgrade Items (Usable)**, and qualifying gear (enforcing credit reserve, rep, and level; `Ctrl+F11` scan), with Web UI sub-tabs, visual Rule Editor, and batched Discord SSE alerts.
 - **Milestone 10 (Complete — v0.6)** ✅ Auto-Extract Aspects (`EchoEnhanced`) — Web UI **Aspects** tab lists every aspect ECHO has seen drop with current vs. desired quantities; while the autopilot runs, ECHO periodically flies to the nearest Salvage Workshop and extracts aspects from non-favourited Armory gear (lowest item level first) to reach the targets, then resumes normal behaviour. Configurable interval, credit threshold, max item level, max rarity, only-below-player-level, per-visit cap, and max jumps; ships disabled with Dry Run on.
 - **Milestone 13 (Complete — v0.6)** ✅ Workshop Credit Tracking (`EchoMonitor` & `EchoMonitorBot`) — Tracks Workshop Credit balance and session deltas in EchoMonitor telemetry, history, and the Web UI HUD Credits KPI card, and includes Workshop Credit balance and session deltas in EchoMonitorBot Session Digest and `/status` Discord embeds.
+- **Milestone 14 (Complete — v0.6)** ✅ Dedicated Discord Bot Settings Tab in Web UI (`EchoMonitor` & `EchoMonitorBot`) — Moved Discord Item Alerts out of the Enhanced tab into a dedicated **Discord Bot** tab in the EchoMonitor Web UI configuring all item-detection, game/empire alert, session digest, siege `@mention`, and bot lifecycle settings with live SSE sync to `EchoMonitorBot`.
 - **Milestone 15 (Complete — v0.6)** ✅ Cross-System Autopilot (`EchoEnhanced` & `EchoMonitor`) — Breadth-first cross-system POI fallback for Mining, Salvage, and Combat when the current system has no suitable POIs (and ECHO's `No Travel` toggle is off), with configurable max jumps, per-activity toggles, same-sector/discovered-only/skip-hostile safety filters, system level bounds, and a live **Cross-System** sub-tab in the EchoMonitor Web UI.
 
 ---
@@ -42,11 +43,6 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 12 (Planned — EchoMonitor) ⏳ — Mission Log Completion Rewards
 - Display the rewards received for completing each mission in the Running Mission Log (suggested by Clash_Gamez).
-
----
-
-### Milestone 14 (Planned — EchoMonitor & EchoMonitorBot) ⏳ — Dedicated Discord Bot Settings Tab in Web UI
-- Dedicated **Discord Bot** tab in the EchoMonitor Web UI to configure all `EchoMonitorBot` alert, digest, mention, and item-detection settings in one place (moving the Discord Item Alerts bar out of the Enhanced tab).
 
 ---
 

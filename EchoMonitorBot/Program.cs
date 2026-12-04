@@ -97,11 +97,9 @@ public static class Program
         var tasks = new List<Task>
         {
             _discord.RunAsync(cts.Token),
-            RunSseLoopAsync(cts)
+            RunSseLoopAsync(cts),
+            RunDigestLoopAsync(cts.Token)
         };
-
-        if (_config.DigestIntervalMinutes > 0)
-            tasks.Add(RunDigestLoopAsync(cts.Token));
 
         try
         {
@@ -212,16 +210,20 @@ public static class Program
                         _offlineAlertSent = false;
                         Console.WriteLine($"[SSE] Clean shutdown received: {shutdownReason}");
 
-                        string desc = _config.ExitOnCleanShutdown
-                            ? $"EchoMonitor reported a clean game exit (`{shutdownReason}`). EchoMonitorBot is shutting down."
-                            : $"EchoMonitor reported a clean game exit (`{shutdownReason}`).";
-                        var embed = MakeEmbed(
-                            "Vanguard Galaxy Closed Cleanly",
-                            desc,
-                            0x64748B);
-                        await _discord.PostChannelMessageAsync(embed, ct: ct);
+                        bool exitOnClean = GetLiveBool("exitOnCleanShutdown", _config.ExitOnCleanShutdown);
+                        if (GetLiveBool("alertOnCleanShutdown", true))
+                        {
+                            string desc = exitOnClean
+                                ? $"EchoMonitor reported a clean game exit (`{shutdownReason}`). EchoMonitorBot is shutting down."
+                                : $"EchoMonitor reported a clean game exit (`{shutdownReason}`).";
+                            var embed = MakeEmbed(
+                                "Vanguard Galaxy Closed Cleanly",
+                                desc,
+                                0x64748B);
+                            await _discord.PostChannelMessageAsync(embed, ct: ct);
+                        }
 
-                        if (_config.ExitOnCleanShutdown)
+                        if (exitOnClean)
                         {
                             Console.WriteLine("[EchoMonitorBot] Clean game shutdown received; exiting gracefully.");
                             cts.Cancel();
@@ -236,7 +238,7 @@ public static class Program
                         }
                     });
 
-                if (cleanShutdown && _config.ExitOnCleanShutdown)
+                if (cleanShutdown && GetLiveBool("exitOnCleanShutdown", _config.ExitOnCleanShutdown))
                     break;
 
                 if (!cleanShutdown)
@@ -272,14 +274,18 @@ public static class Program
         var now = DateTimeOffset.UtcNow;
         _offlineSince ??= now;
 
-        if (_hasBeenOnline && !_offlineAlertSent && (now - _offlineSince.Value).TotalSeconds >= _config.OfflineAlertSeconds)
+        int offlineSecs = Math.Max(5, GetLiveInt("offlineAlertSeconds", _config.OfflineAlertSeconds));
+        if (_hasBeenOnline && !_offlineAlertSent && (now - _offlineSince.Value).TotalSeconds >= offlineSecs)
         {
             _offlineAlertSent = true;
-            var embed = MakeEmbed(
-                "Vanguard Galaxy / EchoMonitor Offline (Possible Crash)",
-                $"EchoMonitor has been unreachable for **{_config.OfflineAlertSeconds}s+**\nURL: `{_config.EchoMonitorUrl}`\nLast error: `{Truncate(reason, 200)}`",
-                0xEF4444);
-            await _discord.PostChannelMessageAsync(embed, ct: ct);
+            if (GetLiveBool("alertOnOfflineCrash", true))
+            {
+                var embed = MakeEmbed(
+                    "Vanguard Galaxy / EchoMonitor Offline (Possible Crash)",
+                    $"EchoMonitor has been unreachable for **{offlineSecs}s+**\nURL: `{_config.EchoMonitorUrl}`\nLast error: `{Truncate(reason, 200)}`",
+                    0xEF4444);
+                await _discord.PostChannelMessageAsync(embed, ct: ct);
+            }
         }
     }
 
@@ -399,6 +405,7 @@ public static class Program
 
             if (StuckAlertTypes.Contains(type))
             {
+                if (!GetLiveBool("alertOnStuckEcho", true)) continue;
                 var embed = MakeEmbed($"Stuck ECHO Alert — {title}", detail, 0xEF4444);
                 var components = new JsonArray
                 {
@@ -412,6 +419,7 @@ public static class Program
             }
             else if (RaidAlertTypes.Contains(type))
             {
+                if (!GetLiveBool("alertOnRaidSiege", true)) continue;
                 var embed = MakeEmbed($"Empire Raid / Siege — {title}", detail, 0xDC143C);
                 var components = new JsonArray
                 {
@@ -419,15 +427,17 @@ public static class Program
                         DiscordGateway.MakeButton("Warp to Defend", "em:warp_defend", 4),
                         DiscordGateway.MakeButton("Dismiss", "em:dismiss", 2))
                 };
+                var (mentionText, mentionIds) = GetLiveSiegeMentions();
                 await _discord.PostChannelMessageAsync(
                     embed,
                     components,
                     ct,
-                    contentText: _config.FormatSiegeMentions(),
-                    allowedUserMentionIds: _config.SiegeMentionUserIds);
+                    contentText: mentionText,
+                    allowedUserMentionIds: mentionIds);
             }
             else if (string.Equals(type, "OutpostStorageFull", StringComparison.OrdinalIgnoreCase))
             {
+                if (!GetLiveBool("alertOnOutpostStorageFull", true)) continue;
                 string guid = id.StartsWith("outpost_storage_full:", StringComparison.OrdinalIgnoreCase)
                     ? id["outpost_storage_full:".Length..]
                     : string.Empty;
@@ -586,7 +596,7 @@ public static class Program
             }
         }
 
-        if (hasBps)
+        if (hasBps && GetLiveBool("alertOnBlueprintReady", true))
         {
             foreach (var bp in shipBps.EnumerateArray())
             {
@@ -608,27 +618,102 @@ public static class Program
         }
     }
 
+    private static bool GetLiveBool(string propName, bool fallback)
+    {
+        JsonElement? snap;
+        lock (StateLock) { snap = _latestState; }
+        if (snap.HasValue && TryGetObj(snap.Value, "discordAlerts", out var da) &&
+            da.TryGetProperty(propName, out var p) &&
+            (p.ValueKind == JsonValueKind.True || p.ValueKind == JsonValueKind.False))
+        {
+            return p.GetBoolean();
+        }
+        return fallback;
+    }
+
+    private static int GetLiveInt(string propName, int fallback)
+    {
+        JsonElement? snap;
+        lock (StateLock) { snap = _latestState; }
+        if (snap.HasValue && TryGetObj(snap.Value, "discordAlerts", out var da) &&
+            da.TryGetProperty(propName, out var p) &&
+            p.ValueKind == JsonValueKind.Number &&
+            p.TryGetInt32(out int v))
+        {
+            return v;
+        }
+        return fallback;
+    }
+
+    private static string GetLiveString(string propName, string fallback)
+    {
+        JsonElement? snap;
+        lock (StateLock) { snap = _latestState; }
+        if (snap.HasValue && TryGetObj(snap.Value, "discordAlerts", out var da))
+        {
+            string s = GetStr(da, propName);
+            if (!string.IsNullOrWhiteSpace(s)) return s;
+        }
+        return fallback;
+    }
+
+    private static (string? MentionText, IReadOnlyList<string> MentionIds) GetLiveSiegeMentions()
+    {
+        if (!GetLiveBool("siegeMentionsEnabled", true))
+            return (null, Array.Empty<string>());
+
+        string liveRaw = GetLiveString("siegeMentionUserIds", string.Empty);
+        if (!string.IsNullOrWhiteSpace(liveRaw))
+        {
+            var ids = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string rawPart in liveRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                string part = rawPart.Trim();
+                if (part.StartsWith("<@", StringComparison.Ordinal) && part.EndsWith(">", StringComparison.Ordinal))
+                    part = part[2..^1].TrimStart('!');
+                if (!string.IsNullOrEmpty(part) && seen.Add(part))
+                    ids.Add(part);
+            }
+            if (ids.Count > 0)
+                return (string.Join(' ', ids.Select(id => $"<@{id}>")), ids);
+        }
+
+        return (_config.FormatSiegeMentions(), _config.SiegeMentionUserIds);
+    }
+
     private static async Task RunDigestLoopAsync(CancellationToken ct)
     {
-        var interval = TimeSpan.FromMinutes(_config.DigestIntervalMinutes);
-        string windowLabel = _config.DigestIntervalMinutes % 60 == 0
-            ? $"last {_config.DigestIntervalMinutes / 60}h"
-            : $"last {_config.DigestIntervalMinutes}m";
-
         string? lastSessionKey = null;
         int? prevRawTotal = null;
         int? prevRefTotal = null;
+        DateTimeOffset lastDigestUtc = DateTimeOffset.UtcNow;
 
         while (!ct.IsCancellationRequested)
         {
             try
             {
-                await Task.Delay(interval, ct);
+                await Task.Delay(TimeSpan.FromSeconds(15), ct);
             }
             catch (OperationCanceledException)
             {
                 break;
             }
+
+            int digestMins = Math.Max(0, GetLiveInt("digestIntervalMinutes", _config.DigestIntervalMinutes));
+            if (digestMins <= 0)
+            {
+                lastDigestUtc = DateTimeOffset.UtcNow;
+                continue;
+            }
+
+            if ((DateTimeOffset.UtcNow - lastDigestUtc).TotalMinutes < digestMins)
+                continue;
+
+            lastDigestUtc = DateTimeOffset.UtcNow;
+            string windowLabel = digestMins % 60 == 0
+                ? $"last {digestMins / 60}h"
+                : $"last {digestMins}m";
 
             JsonElement? snap;
             lock (StateLock) { snap = _latestState; }

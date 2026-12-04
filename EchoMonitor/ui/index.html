@@ -1356,6 +1356,9 @@
       <button class="tab-btn" data-tab="enhanced" type="button" role="tab">
         ECHO Enhanced <span id="count-enhanced" class="tab-count">--</span>
       </button>
+      <button class="tab-btn" data-tab="discord" type="button" role="tab">
+        Discord Bot
+      </button>
     </div>
 
     <!-- Tab 1: Loot & Modules -->
@@ -1673,30 +1676,6 @@
               <button id="btn-autosell-scan" class="btn" type="button">Scan &amp; Sell Now</button>
               <button id="btn-autosell-refresh" class="btn" type="button">Refresh</button>
             </div>
-          </div>
-
-          <div class="filter-bar" style="gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
-            <strong style="font-size:12px;color:var(--muted)">Discord Item Alerts:</strong>
-            <label style="display:flex;align-items:center;gap:6px">
-              <span>Min Rarity</span>
-              <select id="sel-discord-min-rarity" class="input" style="width:auto;padding:4px 8px">
-                <option value="Off">Off</option>
-                <option value="Standard">Standard</option>
-                <option value="Enhanced">Enhanced</option>
-                <option value="HighGrade">HighGrade</option>
-                <option value="Exotic">Exotic</option>
-                <option value="Legendary">Legendary</option>
-              </select>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are looted or deposited">
-              <input id="chk-discord-loot" type="checkbox"> <span>On Loot</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are unequipped or swapped">
-              <input id="chk-discord-unequip" type="checkbox"> <span>On Unequip</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are received as mission rewards">
-              <input id="chk-discord-mission" type="checkbox"> <span>On Mission Rewards</span>
-            </label>
           </div>
 
           <div class="filter-bar" style="gap:16px;flex-wrap:wrap;align-items:center">
@@ -2112,6 +2091,99 @@
           </div>
 
           <div id="rf-preview-box" class="preview-box hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Discord Bot Settings -->
+    <div id="pane-discord" class="tab-pane">
+      <div class="section-heading">
+        <span>Discord Bot Settings</span>
+        <span style="font-size:12px;color:var(--muted);font-weight:400">Changes sync live to EchoMonitorBot via SSE and persist in EchoMonitor config</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:8px">
+        <div class="card" style="padding:14px">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text)">Item Detection Alerts</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <span>Minimum Rarity</span>
+              <select id="sel-discord-min-rarity" class="input" style="width:auto;padding:4px 8px">
+                <option value="Off">Off</option>
+                <option value="Standard">Standard</option>
+                <option value="Enhanced">Enhanced</option>
+                <option value="HighGrade">HighGrade</option>
+                <option value="Exotic">Exotic</option>
+                <option value="Legendary">Legendary</option>
+              </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send Discord item-detection alert when items are looted or deposited">
+              <input id="chk-discord-loot" type="checkbox"> <span>Alert on Loot / Deposit</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send Discord item-detection alert when items are unequipped or swapped">
+              <input id="chk-discord-unequip" type="checkbox"> <span>Alert on Unequip / Swap</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send Discord item-detection alert when items are received as mission rewards">
+              <input id="chk-discord-mission" type="checkbox"> <span>Alert on Mission Rewards</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send Discord alert when a ship blueprint reaches 100% and can be unlocked">
+              <input id="chk-discord-bp-ready" type="checkbox"> <span>Alert on Ship Blueprint Ready (100%)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text)">Game &amp; Empire Alerts</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-stuck" type="checkbox"> <span>Stuck ECHO Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-raid" type="checkbox"> <span>Empire Raid / Siege Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-outpost-full" type="checkbox"> <span>Outpost Storage Full (&ge;95%) Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-offline-crash" type="checkbox"> <span>Offline / Crash Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-clean-shutdown" type="checkbox"> <span>Clean Game Shutdown Notice</span>
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px">
+              <span>Offline Alert Delay (seconds)</span>
+              <input id="num-discord-offline-secs" type="number" min="5" max="3600" step="5" class="input" style="width:90px;padding:4px 8px">
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text)">Session Digest &amp; Mentions</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:10px" title="0 disables periodic session digest messages">
+              <span>Digest Interval (minutes, 0 = off)</span>
+              <input id="num-discord-digest-mins" type="number" min="0" max="1440" step="5" class="input" style="width:90px;padding:4px 8px">
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-siege-mentions" type="checkbox"> <span>Enable Raid / Siege @Mentions</span>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px">
+              <span style="font-size:12px;color:var(--muted)">Siege Mention User IDs (comma-separated, optional override)</span>
+              <input id="txt-discord-siege-ids" type="text" class="input" placeholder="Leave blank to use echomonitor_bot.json / .env" style="padding:6px 8px">
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text)">Bot Lifecycle</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Automatically launch EchoMonitorBot.exe when Vanguard Galaxy starts (takes effect on next game launch)">
+              <input id="chk-discord-autolaunch" type="checkbox"> <span>Auto-Launch Bot on Game Start <span style="font-size:11px;color:var(--muted)">(next launch)</span></span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Automatically exit EchoMonitorBot when Vanguard Galaxy closes cleanly">
+              <input id="chk-discord-exit-clean" type="checkbox"> <span>Exit Bot on Clean Game Shutdown</span>
+            </label>
+          </div>
         </div>
       </div>
     </div>
@@ -4832,16 +4904,42 @@
       $("chk-discord-loot").checked = cfg.lootAlertOnLoot !== false;
       $("chk-discord-unequip").checked = !!cfg.lootAlertOnUnequip;
       $("chk-discord-mission").checked = cfg.lootAlertOnMissionReward !== false;
+      $("chk-discord-bp-ready").checked = cfg.alertOnBlueprintReady !== false;
+      $("chk-discord-stuck").checked = cfg.alertOnStuckEcho !== false;
+      $("chk-discord-raid").checked = cfg.alertOnRaidSiege !== false;
+      $("chk-discord-outpost-full").checked = cfg.alertOnOutpostStorageFull !== false;
+      $("chk-discord-offline-crash").checked = cfg.alertOnOfflineCrash !== false;
+      $("chk-discord-clean-shutdown").checked = cfg.alertOnCleanShutdown !== false;
+      $("num-discord-offline-secs").value = typeof cfg.offlineAlertSeconds === "number" ? cfg.offlineAlertSeconds : 30;
+      $("num-discord-digest-mins").value = typeof cfg.digestIntervalMinutes === "number" ? cfg.digestIntervalMinutes : 60;
+      $("chk-discord-siege-mentions").checked = cfg.siegeMentionsEnabled !== false;
+      $("txt-discord-siege-ids").value = cfg.siegeMentionUserIds || "";
+      $("chk-discord-autolaunch").checked = !!cfg.autoLaunchBot;
+      $("chk-discord-exit-clean").checked = cfg.exitOnCleanShutdown !== false;
     } catch (_) {}
   }
 
   async function saveDiscordAlertsConfig() {
     try {
+      const offlineSecs = Math.max(5, parseInt($("num-discord-offline-secs").value, 10) || 30);
+      const digestMins = Math.max(0, parseInt($("num-discord-digest-mins").value, 10) || 0);
       const payload = {
         minLootAlertRarity: $("sel-discord-min-rarity").value,
         lootAlertOnLoot: $("chk-discord-loot").checked,
         lootAlertOnUnequip: $("chk-discord-unequip").checked,
-        lootAlertOnMissionReward: $("chk-discord-mission").checked
+        lootAlertOnMissionReward: $("chk-discord-mission").checked,
+        alertOnBlueprintReady: $("chk-discord-bp-ready").checked,
+        alertOnStuckEcho: $("chk-discord-stuck").checked,
+        alertOnRaidSiege: $("chk-discord-raid").checked,
+        alertOnOutpostStorageFull: $("chk-discord-outpost-full").checked,
+        alertOnOfflineCrash: $("chk-discord-offline-crash").checked,
+        alertOnCleanShutdown: $("chk-discord-clean-shutdown").checked,
+        offlineAlertSeconds: offlineSecs,
+        digestIntervalMinutes: digestMins,
+        siegeMentionsEnabled: $("chk-discord-siege-mentions").checked,
+        siegeMentionUserIds: $("txt-discord-siege-ids").value.trim(),
+        autoLaunchBot: $("chk-discord-autolaunch").checked,
+        exitOnCleanShutdown: $("chk-discord-exit-clean").checked
       };
       const resp = await fetch("/api/alerts/config", {
         method: "POST",
@@ -4849,13 +4947,19 @@
         body: JSON.stringify(payload)
       });
       const data = await resp.json();
-      showToast(data.ok ? "Discord item alert settings updated." : ("Discord alert config error: " + (data.error || "Unknown")), !data.ok);
+      showToast(data.ok ? "Discord Bot settings updated." : ("Discord Bot config error: " + (data.error || "Unknown")), !data.ok);
     } catch (e) {
-      showToast("Error updating Discord alert settings: " + e.message, true);
+      showToast("Error updating Discord Bot settings: " + e.message, true);
     }
   }
 
-  ["sel-discord-min-rarity", "chk-discord-loot", "chk-discord-unequip", "chk-discord-mission"].forEach((id) => {
+  [
+    "sel-discord-min-rarity", "chk-discord-loot", "chk-discord-unequip", "chk-discord-mission",
+    "chk-discord-bp-ready", "chk-discord-stuck", "chk-discord-raid", "chk-discord-outpost-full",
+    "chk-discord-offline-crash", "chk-discord-clean-shutdown", "num-discord-offline-secs",
+    "num-discord-digest-mins", "chk-discord-siege-mentions", "txt-discord-siege-ids",
+    "chk-discord-autolaunch", "chk-discord-exit-clean"
+  ].forEach((id) => {
     $(id).addEventListener("change", saveDiscordAlertsConfig);
   });
   loadDiscordAlertsConfig();
