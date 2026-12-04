@@ -272,7 +272,7 @@ namespace EchoEnhanced.AutoFavorite
                 return true;
             }
 
-            if (_config.AutoFavoriteVerboseLog.Value && ModuleInspector.IsEquipmentCategory(snap.Category))
+            if (_config.AutoFavoriteVerboseLog.Value && (ModuleInspector.IsEquipmentCategory(snap.Category) || ModuleInspector.IsGatherableCategory(snap.Category)))
             {
                 Plugin.Log?.LogInfo(
                     $"[AutoFavorite][Skip] {snap.Rarity} {snap.DisplayName} (iLvl {snap.ItemLevel}, {snap.Category}, substats={snap.Substats.Count}, aspects={snap.Aspects.Count})");
@@ -318,7 +318,12 @@ namespace EchoEnhanced.AutoFavorite
 
         public string GetCatalogJson()
         {
-            var cats = new JsonArray { "Turret", "Module", "Booster", "Drone", "DefensiveTurret" };
+            var cats = new JsonArray
+            {
+                "Turret", "Module", "Booster", "Drone", "DefensiveTurret",
+                "Ore", "Crystal", "Salvage", "RefinedProduct", "TradeGoods",
+                "Usable", "Blueprint", "Data", "BossSignal", "SignalFragment"
+            };
             var rarities = new JsonArray { "Standard", "Enhanced", "HighGrade", "Exotic", "Legendary" };
 
             var statSet = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -359,12 +364,42 @@ namespace EchoEnhanced.AutoFavorite
             var aspectsArr = new JsonArray();
             foreach (var a in aspectSet) aspectsArr.Add(a);
 
+            var gatherableMap = new SortedDictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (Behaviour.Item.InventoryItemType.all != null)
+                {
+                    foreach (var item in Behaviour.Item.InventoryItemType.all)
+                    {
+                        if (item == null || !ModuleInspector.IsGatherableCategory(item.itemCategory)) continue;
+                        string display = ModuleInspector.TranslateIfNeeded(
+                            !string.IsNullOrEmpty(item.displayName) ? item.displayName : item.identifier);
+                        if (string.IsNullOrWhiteSpace(display) || display.StartsWith("@", StringComparison.Ordinal)) continue;
+                        display = display.Trim();
+                        if (!gatherableMap.ContainsKey(display))
+                        {
+                            gatherableMap[display] = new JsonObject
+                            {
+                                { "name", display },
+                                { "identifier", item.identifier ?? string.Empty },
+                                { "category", item.itemCategory.ToString() }
+                            };
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            var gatherablesArr = new JsonArray();
+            foreach (var kv in gatherableMap) gatherablesArr.Add(kv.Value);
+
             return new JsonObject
             {
                 { "categories", cats },
                 { "rarities", rarities },
                 { "substats", statsArr },
-                { "aspects", aspectsArr }
+                { "aspects", aspectsArr },
+                { "gatherables", gatherablesArr }
             }.ToString();
         }
 
