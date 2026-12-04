@@ -348,6 +348,7 @@ namespace EchoEnhanced.AspectExtraction
                 if (obj["creditThreshold"].IsNumber) _config.AspectExtractCreditThreshold.Value = Math.Max(0L, (long)obj["creditThreshold"].AsNumber);
                 if (obj["maxPerRun"].IsNumber) _config.AspectExtractMaxPerRun.Value = Math.Max(1, Math.Min(500, (int)obj["maxPerRun"].AsNumber));
                 if (obj["belowPlayerLevel"].IsBoolean) _config.AspectExtractBelowPlayerLevel.Value = obj["belowPlayerLevel"].AsBoolean;
+                if (obj["singleAspectOnly"].IsBoolean) _config.AspectExtractSingleAspectOnly.Value = obj["singleAspectOnly"].AsBoolean;
                 if (obj["maxItemLevel"].IsNumber) _config.AspectExtractMaxItemLevel.Value = Math.Max(0, Math.Min(9999, (int)obj["maxItemLevel"].AsNumber));
                 if (obj["maxRarity"].IsString && Enum.TryParse(obj["maxRarity"].AsString, true, out Rarity maxR)) _config.AspectExtractMaxRarity.Value = maxR;
                 if (obj["maxJumps"].IsNumber) _config.AspectExtractMaxJumps.Value = Math.Max(0, Math.Min(10, (int)obj["maxJumps"].AsNumber));
@@ -399,6 +400,7 @@ namespace EchoEnhanced.AspectExtraction
                 { "maxJumps", _config.AspectExtractMaxJumps.Value },
                 { "maxItemLevel", _config.AspectExtractMaxItemLevel.Value },
                 { "belowPlayerLevel", _config.AspectExtractBelowPlayerLevel.Value },
+                { "singleAspectOnly", _config.AspectExtractSingleAspectOnly.Value },
                 { "maxRarity", _config.AspectExtractMaxRarity.Value.ToString() },
                 { "phase", _phase == Phase.Pending ? "Traveling to workshop" : "Idle" },
                 { "secondsUntilDue", untilDue },
@@ -598,20 +600,44 @@ namespace EchoEnhanced.AspectExtraction
                     if (kv.Value > have) deficit[kv.Key] = kv.Value - have;
                 }
             }
-            if (deficit.Count == 0 || gp.globalInventory?.items == null) return plan;
+            bool verbose = _config.AspectExtractVerboseLog.Value;
+            if (deficit.Count == 0 || gp.globalInventory?.items == null)
+            {
+                if (verbose) Plugin.Log?.LogInfo($"[AspectExtraction] [Verbose] BuildPlan: {(deficit.Count == 0 ? "no aspect deficits" : "globalInventory unavailable")}.");
+                return plan;
+            }
+
+            int maxLevel = _config.AspectExtractMaxItemLevel.Value;
+            bool belowPlayer = _config.AspectExtractBelowPlayerLevel.Value;
+            Rarity maxRarity = _config.AspectExtractMaxRarity.Value;
+            bool singleOnly = _config.AspectExtractSingleAspectOnly.Value;
+
+            if (verbose)
+            {
+                string defSummary = string.Join(", ", deficit.Select(kv => $"{kv.Key}:{kv.Value}"));
+                Plugin.Log?.LogInfo($"[AspectExtraction] [Verbose] BuildPlan filters: maxRarity={maxRarity}, maxItemLevel={maxLevel}, belowPlayerLevel={belowPlayer} (playerLvl={gp.level}), singleAspectOnly={singleOnly}, maxPerRun={_config.AspectExtractMaxPerRun.Value} | deficits=[{defSummary}]");
+            }
+
+            int skippedFav = 0, skippedMaxLvl = 0, skippedBelowPlayer = 0, skippedRarity = 0, skippedMulti = 0;
 
             // Candidates: non-favourited equipment in the Armory that carries at least one needed aspect.
             var candidates = new List<(Inventory.InventoryItem entry, InventoryItemType item)>();
             foreach (var entry in gp.globalInventory.items)
             {
                 var item = entry?.item;
-                if (item == null || entry.favourite || entry.count != 1) continue;
+                if (item == null || entry.count != 1) continue;
                 if (!ModuleInspector.IsEquipmentCategory(item.itemCategory)) continue;
-                int maxLevel = _config.AspectExtractMaxItemLevel.Value;
-                if (maxLevel > 0 && item.itemLevel > maxLevel) continue;
-                if (_config.AspectExtractBelowPlayerLevel.Value && item.itemLevel >= gp.level) continue;
-                if (item.rarity > _config.AspectExtractMaxRarity.Value) continue;
+                if (entry.favourite) { skippedFav++; continue; }
+                if (maxLevel > 0 && item.itemLevel > maxLevel) { skippedMaxLvl++; continue; }
+                if (belowPlayer && item.itemLevel >= gp.level) { skippedBelowPlayer++; continue; }
+                if (item.rarity > maxRarity) { skippedRarity++; continue; }
+                if (singleOnly && CountInstalledAspects(item) != 1) { skippedMulti++; continue; }
                 candidates.Add((entry, item));
+            }
+
+            if (verbose)
+            {
+                Plugin.Log?.LogInfo($"[AspectExtraction] [Verbose] Armory scan: {candidates.Count} eligible equipment item(s) | skipped: fav={skippedFav}, maxLvl={skippedMaxLvl}, >=playerLvl={skippedBelowPlayer}, >rarity={skippedRarity}, multiAspect={skippedMulti}");
             }
 
             // Lowest item level first (extraction destroys the host item), then cheapest.
@@ -630,16 +656,36 @@ namespace EchoEnhanced.AspectExtraction
                 deficit[pick.identifier]--;
                 if (deficit[pick.identifier] <= 0) deficit.Remove(pick.identifier);
 
+                string aspName = SafeTranslate(pick.displayName, pick.identifier);
                 plan.Add(new PlanEntry
                 {
                     Entry = c.entry,
                     AspectId = pick.identifier,
-                    AspectName = SafeTranslate(pick.displayName, pick.identifier),
+                    AspectName = aspName,
                     Cost = cost
                 });
+                if (verbose)
+                {
+                    string itemName = SafeTranslate(c.item.displayName, c.item.identifier);
+                    Plugin.Log?.LogInfo($"[AspectExtraction] [Verbose] Plan #{plan.Count}: '{aspName}' from '{itemName}' (iLvl {c.item.itemLevel}, {c.item.rarity}, aspects={CountInstalledAspects(c.item)}, cost={cost:N0})");
+                }
                 if (deficit.Count == 0) break;
             }
             return plan;
+        }
+
+        private static int CountInstalledAspects(InventoryItemType item)
+        {
+            List<AspectSlot> slots;
+            try { slots = item.GetAspectSlots(); }
+            catch { return 0; }
+            if (slots == null) return 0;
+            int count = 0;
+            foreach (var slot in slots)
+            {
+                if (slot?.equipAspect != null) count++;
+            }
+            return count;
         }
 
         /// <summary>Of the aspects installed on an item, returns the one with the largest remaining deficit (or null).</summary>

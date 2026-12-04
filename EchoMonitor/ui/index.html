@@ -1869,6 +1869,9 @@
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Only extract from items whose level is below your current player level">
               <input id="chk-aspects-belowplayer" type="checkbox"> <span>Only Below Player Level</span>
             </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Only extract from items that have a single installed aspect (skip multi-aspect items)">
+              <input id="chk-aspects-singleonly" type="checkbox"> <span>Single Aspect Only</span>
+            </label>
             <label style="display:flex;align-items:center;gap:6px" title="Only extract from items at or below this rarity (Legendary = no limit)">
               <span>Max Rarity:</span>
               <select id="sel-aspects-maxrarity" class="filter-select">
@@ -4382,6 +4385,7 @@
     setIfIdle("num-aspects-threshold", (el) => { el.value = String(Math.round(st.creditThreshold || 0)); });
     setIfIdle("num-aspects-max", (el) => { el.value = String(st.maxPerRun ?? 20); });
     $("chk-aspects-belowplayer").checked = !!st.belowPlayerLevel;
+    $("chk-aspects-singleonly").checked = !!st.singleAspectOnly;
     setIfIdle("num-aspects-maxlevel", (el) => { el.value = String(st.maxItemLevel ?? 0); });
     setIfIdle("sel-aspects-maxrarity", (el) => { el.value = st.maxRarity || "Legendary"; });
     setIfIdle("num-aspects-jumps", (el) => { el.value = String(st.maxJumps ?? 3); });
@@ -4475,6 +4479,7 @@
         maxPerRun: Math.max(1, Number($("num-aspects-max").value) || 20),
         maxJumps: Math.max(0, Number($("num-aspects-jumps").value) || 0),
         belowPlayerLevel: $("chk-aspects-belowplayer").checked,
+        singleAspectOnly: $("chk-aspects-singleonly").checked,
         maxItemLevel: Math.max(0, Number($("num-aspects-maxlevel").value) || 0),
         maxRarity: $("sel-aspects-maxrarity").value
       };
@@ -4490,7 +4495,7 @@
     }
   }
 
-  ["chk-aspects-belowplayer", "chk-aspects-enabled", "chk-aspects-dryrun", "chk-aspects-verbose", "num-aspects-interval", "num-aspects-threshold", "num-aspects-max", "num-aspects-jumps", "num-aspects-maxlevel", "sel-aspects-maxrarity"].forEach((id) => {
+  ["chk-aspects-belowplayer", "chk-aspects-singleonly", "chk-aspects-enabled", "chk-aspects-dryrun", "chk-aspects-verbose", "num-aspects-interval", "num-aspects-threshold", "num-aspects-max", "num-aspects-jumps", "num-aspects-maxlevel", "sel-aspects-maxrarity"].forEach((id) => {
     $(id).addEventListener("change", saveAspectsConfig);
   });
 
