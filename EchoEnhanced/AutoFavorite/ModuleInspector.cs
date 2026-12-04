@@ -44,6 +44,17 @@ namespace EchoEnhanced.AutoFavorite
                 || category == ItemCategory.DefensiveTurret;
         }
 
+        public static bool IsGatherableCategory(ItemCategory category)
+        {
+            return category == ItemCategory.Ore
+                || category == ItemCategory.Crystal
+                || category == ItemCategory.Salvage
+                || category == ItemCategory.RefinedProduct
+                || category == ItemCategory.TradeGoods
+                || category == ItemCategory.BossSignal
+                || category == ItemCategory.SignalFragment;
+        }
+
         public static bool IsArmoryInventory(Inventory inv)
         {
             if (inv == null) return false;

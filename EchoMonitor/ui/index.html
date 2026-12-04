@@ -1607,7 +1607,7 @@
         <!-- Sub-tab: Auto-Favorite -->
         <div id="enhanced-sub-autofav">
         <div class="section-heading">
-          <span>Auto-Favorite Modules</span>
+          <span>Auto-Favorite Items</span>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button id="btn-enhanced-scan" class="btn" type="button">Scan Inventories Now</button>
             <button id="btn-enhanced-refresh" class="btn" type="button">Refresh</button>
@@ -1643,6 +1643,7 @@
               <option value="wishlist">Wishlist: Exotic+ Missile/Swarm iLvl 90+</option>
               <option value="reroll">Workshop Reroll (2-of-4 Crit/Energy Substats)</option>
               <option value="mining">Exotic+ Mining &amp; Salvage Gear</option>
+              <option value="strangeDust">Gatherable: Strange Dust</option>
             </select>
           </div>
         </div>
@@ -2069,13 +2070,20 @@
           </div>
 
           <div class="rule-field" style="margin-bottom:10px">
-            <label>Categories (leave all unselected to match all equipment)</label>
+            <label>Categories (leave all unselected to match all equipment; select gatherable categories for ores/crystals/salvage/refined products)</label>
             <div id="rf-categories" class="pill-toggle-group">
               <button type="button" class="pill-toggle" data-cat="Turret">Turret</button>
               <button type="button" class="pill-toggle" data-cat="Module">Module</button>
               <button type="button" class="pill-toggle" data-cat="Booster">Booster</button>
               <button type="button" class="pill-toggle" data-cat="Drone">Drone</button>
               <button type="button" class="pill-toggle" data-cat="DefensiveTurret">DefensiveTurret</button>
+              <button type="button" class="pill-toggle" data-cat="Ore">Ore</button>
+              <button type="button" class="pill-toggle" data-cat="Crystal">Crystal</button>
+              <button type="button" class="pill-toggle" data-cat="Salvage">Salvage</button>
+              <button type="button" class="pill-toggle" data-cat="RefinedProduct">RefinedProduct</button>
+              <button type="button" class="pill-toggle" data-cat="TradeGoods">TradeGoods</button>
+              <button type="button" class="pill-toggle" data-cat="BossSignal">BossSignal</button>
+              <button type="button" class="pill-toggle" data-cat="SignalFragment">SignalFragment</button>
               <button type="button" class="pill-toggle" data-cat="Blueprint">Blueprint</button>
               <button type="button" class="pill-toggle" data-cat="Usable">Usable</button>
               <button type="button" class="pill-toggle" data-cat="Data">Data</button>
@@ -2085,7 +2093,11 @@
           <div class="rule-form-grid">
             <div class="rule-field">
               <label for="rf-name-contains">Name Contains (comma-separated, matches ANY)</label>
-              <input id="rf-name-contains" class="filter-input" type="text" style="width:100%" placeholder="e.g. Microcell Swarm, Hailfire">
+              <input id="rf-name-contains" class="filter-input" type="text" list="rf-name-datalist" style="width:100%" placeholder="e.g. Microcell Swarm, Strange Dust">
+              <datalist id="rf-name-datalist"></datalist>
+              <select id="rf-gatherable-quickadd" class="filter-select" style="width:100%;margin-top:6px" aria-label="Quick-add gatherable item">
+                <option value="">+ Quick-add gatherable (e.g. Strange Dust)...</option>
+              </select>
             </div>
             <div class="rule-field">
               <label for="rf-name-excludes">Name Excludes (comma-separated)</label>
@@ -3726,6 +3738,12 @@
       nameContains: ["Mining", "Salvage"],
       minRarity: "Exotic",
       minItemLevel: 80
+    },
+    strangeDust: {
+      name: "Gatherable: Strange Dust",
+      enabled: true,
+      categories: ["RefinedProduct"],
+      nameContains: ["Strange Dust"]
     }
   };
 
@@ -3736,10 +3754,23 @@
       const data = await resp.json();
       enhancedCatalog = {
         substats: Array.isArray(data.substats) ? data.substats : [],
-        aspects: Array.isArray(data.aspects) ? data.aspects : []
+        aspects: Array.isArray(data.aspects) ? data.aspects : [],
+        gatherables: Array.isArray(data.gatherables) ? data.gatherables : []
       };
       const dl = $("rf-aspect-datalist");
       dl.innerHTML = enhancedCatalog.aspects.map((a) => '<option value="' + esc(a) + '"></option>').join("");
+      const nameDl = $("rf-name-datalist");
+      if (nameDl) {
+        nameDl.innerHTML = enhancedCatalog.gatherables.map((g) => '<option value="' + esc(g.name) + '"></option>').join("");
+      }
+      const gSel = $("rf-gatherable-quickadd");
+      if (gSel) {
+        gSel.innerHTML = '<option value="">+ Quick-add gatherable (e.g. Strange Dust)...</option>' +
+          enhancedCatalog.gatherables.map((g) =>
+            '<option value="' + esc(g.name) + '" data-cat="' + esc(g.category || "") + '">' +
+            esc(g.name) + ' (' + esc(g.category || "") + ')</option>'
+          ).join("");
+      }
       renderSubstatPicker();
     } catch (_) {}
   }
@@ -4237,6 +4268,28 @@
     $("sel-enhanced-preset").value = "";
     if (!key || !ENHANCED_PRESETS[key]) return;
     openRuleEditor(-1, JSON.parse(JSON.stringify(ENHANCED_PRESETS[key])));
+  });
+
+  $("rf-gatherable-quickadd").addEventListener("change", () => {
+    const sel = $("rf-gatherable-quickadd");
+    const opt = sel.options[sel.selectedIndex];
+    const name = sel.value;
+    const cat = opt ? opt.getAttribute("data-cat") : "";
+    sel.value = "";
+    if (!name) return;
+
+    const existing = splitCsv($("rf-name-contains").value);
+    if (!existing.some((x) => x.toLowerCase() === name.toLowerCase())) {
+      existing.push(name);
+      $("rf-name-contains").value = existing.join(", ");
+    }
+
+    if (cat) {
+      const btn = $("rf-categories").querySelector('.pill-toggle[data-cat="' + cat + '"]');
+      if (btn && !btn.classList.contains("active")) {
+        btn.classList.add("active");
+      }
+    }
   });
 
   function renderEnhancedEvents(events) {
