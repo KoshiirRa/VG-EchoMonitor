@@ -47,3 +47,8 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 14 (Planned — EchoMonitor & EchoMonitorBot) ⏳ — Dedicated Discord Bot Settings Tab in Web UI
 - Dedicated **Discord Bot** tab in the EchoMonitor Web UI to configure all `EchoMonitorBot` alert, digest, mention, and item-detection settings in one place (moving the Discord Item Alerts bar out of the Enhanced tab).
+
+---
+
+### Milestone 16 (Planned — ECHO Enhanced) ⏳ — Artificial "Global Depots" (Automated Resource Consolidation)
+- Leverage EchoMonitor's galaxy-wide station storage monitoring together with on-demand one-off and recurring trade route creation to simulate global depots (e.g., *"move all of resource X from all stations to outpost Y every 60 minutes"*).
