@@ -18,6 +18,7 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 - **Milestone 13 (Complete — v0.6)** ✅ Workshop Credit Tracking (`EchoMonitor` & `EchoMonitorBot`) — Tracks Workshop Credit balance and session deltas in EchoMonitor telemetry, history, and the Web UI HUD Credits KPI card, and includes Workshop Credit balance and session deltas in EchoMonitorBot Session Digest and `/status` Discord embeds.
 - **Milestone 14 (Complete — v0.6)** ✅ Dedicated Discord Bot Settings Tab in Web UI (`EchoMonitor` & `EchoMonitorBot`) — Moved Discord Item Alerts out of the Enhanced tab into a dedicated **Discord Bot** tab in the EchoMonitor Web UI configuring all item-detection, game/empire alert, session digest, siege `@mention`, and bot lifecycle settings with live SSE sync to `EchoMonitorBot`.
 - **Milestone 15 (Complete — v0.6)** ✅ Cross-System Autopilot (`EchoEnhanced` & `EchoMonitor`) — Breadth-first cross-system POI fallback for Mining, Salvage, and Combat when the current system has no suitable POIs (and ECHO's `No Travel` toggle is off), with configurable max jumps, per-activity toggles, same-sector/discovered-only/skip-hostile safety filters, system level bounds, and a live **Cross-System** sub-tab in the EchoMonitor Web UI.
+- **Milestone 16 (Complete — v0.6)** ✅ Artificial "Global Depots" (`EchoEnhanced`, `EchoMonitor` & `EchoMonitorBot`) — Automated galaxy-wide resource consolidation via scheduled and on-demand self-cleaning one-off `CargoRoute`s, per-rule source scopes (`OutsideDestinationNetwork` default, `NpcStationsOnly`, `SpecificSources`, `AllUsableStations` respecting vanilla outpost keep-rules), full vanilla `MaterialSelection`, batch/fee/credit-reserve/destination-fill safeguards with in-flight cargo accounting, a live **Global Depots** Web UI sub-tab with preview and quick one-off sweep, and batched `EchoMonitorBot` Discord alerts.
 
 ---
 
@@ -43,8 +44,3 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 12 (Planned — EchoMonitor) ⏳ — Mission Log Completion Rewards
 - Display the rewards received for completing each mission in the Running Mission Log (suggested by Clash_Gamez).
-
----
-
-### Milestone 16 (Planned — ECHO Enhanced) ⏳ — Artificial "Global Depots" (Automated Resource Consolidation)
-- Leverage EchoMonitor's galaxy-wide station storage monitoring together with on-demand one-off and recurring trade route creation to simulate global depots (e.g., *"move all of resource X from all stations to outpost Y every 60 minutes"*).

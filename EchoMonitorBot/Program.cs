@@ -385,6 +385,42 @@ public static class Program
                 0x10B981);
             await _discord.PostChannelMessageAsync(embed, ct: ct);
         }
+        else if (string.Equals(kind, "globaldepot", StringComparison.OrdinalIgnoreCase))
+        {
+            string ruleName = GetStr(root, "ruleName", "Global Depot");
+            int routeCount = GetInt(root, "routeCount");
+            int totalItems = GetInt(root, "totalItems");
+            long totalFee = GetLong(root, "totalFee");
+            string destLabel = string.IsNullOrEmpty(stationName) ? "Destination" : stationName;
+
+            var lines = new List<string>
+            {
+                $"Dispatched **{routeCount} {(routeCount == 1 ? "route" : "routes")}** ({FmtNum(totalItems)} items, **${FmtNum(totalFee)}** fees) → **{destLabel}** (*{ruleName}*):"
+            };
+
+            if (TryGetArr(root, "routes", out var routes))
+            {
+                int totalEntries = routes.GetArrayLength();
+                int shown = 0;
+                foreach (var r in routes.EnumerateArray())
+                {
+                    if (shown++ >= 10) break;
+                    string src = GetStr(r, "sourceStation", "Unknown Station");
+                    int jumps = GetInt(r, "jumps");
+                    long fee = GetLong(r, "fee");
+                    string summary = GetStr(r, "itemsSummary");
+                    lines.Add($"- **{src}** ({jumps}j): {summary} — ${FmtNum(fee)}");
+                }
+                if (totalEntries > 10)
+                    lines.Add($"*...and {totalEntries - 10} more*");
+            }
+
+            var embed = MakeEmbed(
+                $"Global Depots — {routeCount} {(routeCount == 1 ? "Route" : "Routes")} Dispatched",
+                Truncate(string.Join("\n", lines), 4000),
+                0x3B82F6);
+            await _discord.PostChannelMessageAsync(embed, ct: ct);
+        }
     }
 
     private static async Task CheckAlertsAsync(JsonElement state, CancellationToken ct)
