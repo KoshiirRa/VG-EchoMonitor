@@ -925,6 +925,11 @@ namespace EchoMonitor
                         info.Shield = data.currentShieldHP;
                     }
 
+                    if (!isFlagship)
+                    {
+                        info.Captain = CollectShipCaptain(data, gp.commander?.level ?? 0);
+                    }
+
                     list.Add(info);
                 }
                 catch { }
@@ -941,6 +946,82 @@ namespace EchoMonitor
             }
 
             return list;
+        }
+
+        private static ShipCaptainInfo CollectShipCaptain(Source.SpaceShip.SpaceShipData data, int playerLevel)
+        {
+            if (data == null) return null;
+            try
+            {
+                var officer = data.shipCaptain?.officer;
+                if (officer != null)
+                {
+                    int effLevel = Source.Personnel.ShipCaptainTree.EffectiveLevel(officer.level, playerLevel);
+                    var capInfo = new ShipCaptainInfo
+                    {
+                        HasCaptain = true,
+                        IsActingCaptain = false,
+                        Name = officer.GetFullName() ?? string.Empty,
+                        Rarity = officer.rarity.ToString(),
+                        Level = officer.level,
+                        EffectiveLevel = effLevel,
+                        Tree = officer.captainTree.ToString(),
+                        Variant = officer.captainVariant.ToString()
+                    };
+
+                    try
+                    {
+                        var build = data.GetShipCaptainBuild();
+                        if (build != null)
+                        {
+                            capInfo.Points = build.points;
+                            capInfo.TotalRanks = build.totalRanks;
+                            if (build.nodes != null)
+                            {
+                                for (int i = 0; i < build.nodes.Count; i++)
+                                {
+                                    var node = build.nodes[i];
+                                    if (node == null) continue;
+                                    int r = (build.ranks != null && i < build.ranks.Length) ? build.ranks[i] : 0;
+                                    int mr = (build.maxRanks != null && i < build.maxRanks.Length) ? build.maxRanks[i] : node.maxSkillPoints;
+                                    capInfo.Nodes.Add(new ShipCaptainNodeInfo
+                                    {
+                                        Name = TranslateIfNeeded(node.displayName ?? node.identifier ?? string.Empty),
+                                        Ranks = r,
+                                        MaxRanks = mr,
+                                        Tier = node.tier,
+                                        IsSpecial = Source.Personnel.ShipCaptainRoll.IsSpecial(node)
+                                    });
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+
+                    return capInfo;
+                }
+
+                var acting = data.GetActingCaptain();
+                if (acting.HasValue && acting.Value.officer != null)
+                {
+                    var actOff = acting.Value.officer;
+                    return new ShipCaptainInfo
+                    {
+                        HasCaptain = false,
+                        IsActingCaptain = true,
+                        Name = actOff.GetFullName() ?? string.Empty,
+                        Rarity = actOff.rarity.ToString(),
+                        Level = actOff.level,
+                        EffectiveLevel = Source.Personnel.ShipCaptainTree.EffectiveLevel(actOff.level, playerLevel),
+                        Tree = acting.Value.job.ToString(),
+                        ActingBonusPct = Math.Round(acting.Value.bonus * 100.0, 2),
+                        ActingPowerStat = acting.Value.PowerStat.ToString()
+                    };
+                }
+            }
+            catch { }
+
+            return null;
         }
 
         private static string ResolveActiveMissionName(GamePlayer gp)
