@@ -3442,8 +3442,11 @@
 
     const totalDronesDeployed = list.reduce((acc, s) => acc + (s.droneBay && s.droneBay.equipped ? Number(s.droneBay.deployedDrones || 0) : 0), 0);
     const totalDronesMax = list.reduce((acc, s) => acc + (s.droneBay && s.droneBay.equipped ? Number(s.droneBay.maxDrones || 0) : 0), 0);
+    const seatedCaptains = list.filter((s) => !s.isFlagship && s.captain && s.captain.hasCaptain).length;
+    const nonFlagships = list.filter((s) => !s.isFlagship).length;
     $("fleet-summary-badge").textContent =
       list.length + (list.length === 1 ? " Ship" : " Ships") +
+      (nonFlagships > 0 ? " · Captains " + seatedCaptains + "/" + nonFlagships : "") +
       (totalDronesMax > 0 ? " · Fleet Drones " + fmtNum(totalDronesDeployed) + "/" + fmtNum(totalDronesMax) : "");
 
     const cards = list.map((s) => {
@@ -3496,6 +3499,58 @@
           "</div>";
       }
 
+      let captainHtml = "";
+      if (!s.isFlagship) {
+        const cap = s.captain;
+        if (cap && cap.hasCaptain) {
+          const pts = Number(cap.points || 0);
+          const tot = Number(cap.totalRanks || 0);
+          const pct = tot > 0 ? Math.min(100, Math.max(0, (pts / tot) * 100)) : 0;
+          const lvlStr = "Lv " + fmtNum(cap.level) + (cap.effectiveLevel < cap.level ? " (eff " + fmtNum(cap.effectiveLevel) + ")" : "");
+          const treeLabel = esc(cap.tree || "Combat") + (cap.variant === "Drones" ? " · Drones" : "");
+          const nodes = Array.isArray(cap.nodes) ? cap.nodes : [];
+          let nodesHtml = "";
+          if (nodes.length > 0) {
+            const items = nodes.map((n) => {
+              const unlocked = Number(n.ranks || 0) > 0;
+              const cls = unlocked ? "pos" : "muted";
+              const star = n.isSpecial ? " ★" : "";
+              return '<div class="kpi-row" style="font-size:11px;padding:1px 0"><span class="' + cls + '">' +
+                esc(n.name || "Node") + star + ' <span class="muted">T' + fmtNum(n.tier) + '</span></span>' +
+                '<span class="mono ' + cls + '">' + fmtNum(n.ranks) + "/" + fmtNum(n.maxRanks) + "</span></div>";
+            }).join("");
+            nodesHtml =
+              '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:11px;color:var(--accent)">Skill Tree (' +
+                pts + "/" + tot + " pts · " + nodes.length + " nodes)</summary>" +
+                '<div style="margin-top:4px;padding-left:4px;border-left:2px solid var(--border)">' + items + "</div></details>";
+          }
+          captainHtml =
+            '<div class="fleet-sub-strip">' +
+              '<div class="kpi-row"><span class="accent">CAPTAIN</span><span>' +
+                esc(cap.name || "Captain") + " " + rarityBadge(cap.rarity) +
+              "</span></div>" +
+              '<div class="kpi-row" style="font-size:11px"><span class="muted">' + treeLabel + '</span><span class="mono">' + lvlStr + "</span></div>" +
+              (tot > 0 ? '<div class="mini-bar-track" style="margin-top:3px"><div class="bar-fill shield" style="width:' + pct.toFixed(1) + '%"></div></div>' : "") +
+              nodesHtml +
+            "</div>";
+        } else if (cap && cap.isActingCaptain) {
+          const statLabel = (cap.actingPowerStat || "Power").replace(/Power$/, " Power");
+          captainHtml =
+            '<div class="fleet-sub-strip">' +
+              '<div class="kpi-row"><span class="muted">ACTING CAPTAIN</span><span>' +
+                esc(cap.name || "Officer") + ' <span class="muted">Lv ' + fmtNum(cap.level) + "</span>" +
+              "</span></div>" +
+              '<div class="kpi-row" style="font-size:11px"><span class="muted">' + esc(cap.tree || "") + '</span><span class="pos mono">+' +
+                Number(cap.actingBonusPct || 0).toFixed(1) + "% " + esc(statLabel) + "</span></div>" +
+            "</div>";
+        } else {
+          captainHtml =
+            '<div class="fleet-sub-strip">' +
+              '<div class="kpi-row"><span class="muted">CAPTAIN</span><span class="muted">Unassigned</span></div>' +
+            "</div>";
+        }
+      }
+
       return (
         '<div class="fleet-card' + (s.isFlagship ? " flagship" : "") + '">' +
           '<div class="bp-header">' +
@@ -3505,6 +3560,7 @@
           "</div>" +
           "<div>" + statusLine + "</div>" +
           barsHtml +
+          captainHtml +
           droneHtml +
           hangarHtml +
         "</div>"

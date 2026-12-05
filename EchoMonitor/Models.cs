@@ -291,6 +291,32 @@ namespace EchoMonitor
         public List<LockedCrateDeltaEntry> NewLockedCrates { get; set; } = new List<LockedCrateDeltaEntry>();
     }
 
+    public sealed class ShipCaptainNodeInfo
+    {
+        public string Name { get; set; } = string.Empty;
+        public int Ranks { get; set; }
+        public int MaxRanks { get; set; }
+        public int Tier { get; set; }
+        public bool IsSpecial { get; set; }
+    }
+
+    public sealed class ShipCaptainInfo
+    {
+        public bool HasCaptain { get; set; }
+        public bool IsActingCaptain { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Rarity { get; set; } = string.Empty;
+        public int Level { get; set; }
+        public int EffectiveLevel { get; set; }
+        public string Tree { get; set; } = string.Empty;
+        public string Variant { get; set; } = string.Empty;
+        public int Points { get; set; }
+        public int TotalRanks { get; set; }
+        public double ActingBonusPct { get; set; }
+        public string ActingPowerStat { get; set; } = string.Empty;
+        public List<ShipCaptainNodeInfo> Nodes { get; set; } = new List<ShipCaptainNodeInfo>();
+    }
+
     public sealed class FleetShipInfo
     {
         public string Guid { get; set; } = string.Empty;
@@ -310,6 +336,7 @@ namespace EchoMonitor
         public double MaxShield { get; set; }
         public DroneBayStatus DroneBay { get; set; }
         public HangarBayStatus HangarBay { get; set; }
+        public ShipCaptainInfo Captain { get; set; }
     }
 
     public sealed class AlertItem
