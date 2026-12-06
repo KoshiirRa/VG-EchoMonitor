@@ -412,6 +412,7 @@ namespace EchoMonitor
                     sb.Append(",\"maxShield\":"); AppendDouble(sb, fs.MaxShield);
                     sb.Append(",\"droneBay\":"); AppendDroneBay(sb, fs.DroneBay);
                     sb.Append(",\"hangarBay\":"); AppendHangarBay(sb, fs.HangarBay);
+                    sb.Append(",\"captain\":"); AppendShipCaptain(sb, fs.Captain);
                     sb.Append('}');
                 }
                 sb.Append(']');
@@ -503,6 +504,44 @@ namespace EchoMonitor
             sb.Append(",\"rebuilding\":"); AppendBool(sb, droneBay.Rebuilding);
             sb.Append(",\"rebuildProgress\":"); AppendDouble(sb, droneBay.RebuildProgress);
             sb.Append('}');
+        }
+
+        private static void AppendShipCaptain(StringBuilder sb, ShipCaptainInfo cap)
+        {
+            if (cap == null)
+            {
+                sb.Append("null");
+                return;
+            }
+            sb.Append('{');
+            sb.Append("\"hasCaptain\":"); AppendBool(sb, cap.HasCaptain);
+            sb.Append(",\"isActingCaptain\":"); AppendBool(sb, cap.IsActingCaptain);
+            sb.Append(",\"name\":"); AppendString(sb, cap.Name);
+            sb.Append(",\"rarity\":"); AppendString(sb, cap.Rarity);
+            sb.Append(",\"level\":"); sb.Append(cap.Level.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"effectiveLevel\":"); sb.Append(cap.EffectiveLevel.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"tree\":"); AppendString(sb, cap.Tree);
+            sb.Append(",\"variant\":"); AppendString(sb, cap.Variant);
+            sb.Append(",\"points\":"); sb.Append(cap.Points.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"totalRanks\":"); sb.Append(cap.TotalRanks.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"actingBonusPct\":"); AppendDouble(sb, cap.ActingBonusPct);
+            sb.Append(",\"actingPowerStat\":"); AppendString(sb, cap.ActingPowerStat);
+            sb.Append(",\"nodes\":[");
+            if (cap.Nodes != null)
+            {
+                for (int i = 0; i < cap.Nodes.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    var n = cap.Nodes[i];
+                    sb.Append("{\"name\":"); AppendString(sb, n.Name);
+                    sb.Append(",\"ranks\":"); sb.Append(n.Ranks.ToString(CultureInfo.InvariantCulture));
+                    sb.Append(",\"maxRanks\":"); sb.Append(n.MaxRanks.ToString(CultureInfo.InvariantCulture));
+                    sb.Append(",\"tier\":"); sb.Append(n.Tier.ToString(CultureInfo.InvariantCulture));
+                    sb.Append(",\"isSpecial\":"); AppendBool(sb, n.IsSpecial);
+                    sb.Append('}');
+                }
+            }
+            sb.Append("]}");
         }
 
         private static void AppendHangarBay(StringBuilder sb, HangarBayStatus hangarBay)
