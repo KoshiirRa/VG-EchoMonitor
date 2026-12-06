@@ -65,6 +65,12 @@ namespace EchoEnhanced
         public ConfigEntry<Source.Item.Rarity> AspectExtractMaxRarity { get; }
         public ConfigEntry<bool> AspectExtractSingleAspectOnly { get; }
 
+        public ConfigEntry<bool> GlobalDepotsEnabled { get; }
+        public ConfigEntry<bool> GlobalDepotsDryRun { get; }
+        public ConfigEntry<long> GlobalDepotsMinCreditReserve { get; }
+        public ConfigEntry<bool> GlobalDepotsDiscordAlert { get; }
+        public ConfigEntry<bool> GlobalDepotsVerboseLog { get; }
+
         public EchoEnhancedConfig(ConfigFile config)
         {
             Enabled = config.Bind(
@@ -396,6 +402,36 @@ namespace EchoEnhanced
                 "VerboseLog",
                 false,
                 "Log detailed cross-system POI search decisions to BepInEx/LogOutput.log.");
+
+            GlobalDepotsEnabled = config.Bind(
+                "GlobalDepots",
+                "Enabled",
+                false,
+                "Enable scheduled Global Depot consolidation sweeps using rules in BepInEx/config/EchoEnhanced/global_depot_rules.json.");
+
+            GlobalDepotsDryRun = config.Bind(
+                "GlobalDepots",
+                "DryRun",
+                true,
+                "When true, evaluates Global Depot rules and logs planned routes without actually dispatching trade routes or spending credits.");
+
+            GlobalDepotsMinCreditReserve = config.Bind(
+                "GlobalDepots",
+                "MinCreditReserve",
+                100000L,
+                "Never dispatch a Global Depot trade route if its fee would drop player credits below this reserve.");
+
+            GlobalDepotsDiscordAlert = config.Bind(
+                "GlobalDepots",
+                "DiscordAlert",
+                false,
+                "Broadcast batched Discord alerts via EchoMonitor SSE when Global Depots dispatches live trade routes.");
+
+            GlobalDepotsVerboseLog = config.Bind(
+                "GlobalDepots",
+                "VerboseLog",
+                false,
+                "Log detailed Global Depot sweep decisions to BepInEx/LogOutput.log.");
         }
     }
 }

@@ -1356,6 +1356,9 @@
       <button class="tab-btn" data-tab="enhanced" type="button" role="tab">
         ECHO Enhanced <span id="count-enhanced" class="tab-count">--</span>
       </button>
+      <button class="tab-btn" data-tab="discord" type="button" role="tab">
+        Discord Bot
+      </button>
     </div>
 
     <!-- Tab 1: Loot & Modules -->
@@ -1602,6 +1605,7 @@
           <button type="button" class="btn enhanced-subtab" data-subtab="drones" style="font-weight:600">Drone Loadouts <span id="subcount-drones" class="mono muted" style="margin-left:4px">0</span></button>
           <button type="button" class="btn enhanced-subtab" data-subtab="crosssystem" style="font-weight:600">Cross-System <span id="subcount-crosssystem" class="mono muted" style="margin-left:4px">--</span></button>
           <button type="button" class="btn enhanced-subtab" data-subtab="aspects" style="font-weight:600">Aspects <span id="subcount-aspects" class="mono muted" style="margin-left:4px">0</span></button>
+          <button type="button" class="btn enhanced-subtab" data-subtab="globaldepots" style="font-weight:600">Global Depots <span id="subcount-globaldepots" class="mono muted" style="margin-left:4px">0/0</span></button>
         </div>
 
         <!-- Sub-tab: Auto-Favorite -->
@@ -1673,30 +1677,6 @@
               <button id="btn-autosell-scan" class="btn" type="button">Scan &amp; Sell Now</button>
               <button id="btn-autosell-refresh" class="btn" type="button">Refresh</button>
             </div>
-          </div>
-
-          <div class="filter-bar" style="gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--border)">
-            <strong style="font-size:12px;color:var(--muted)">Discord Item Alerts:</strong>
-            <label style="display:flex;align-items:center;gap:6px">
-              <span>Min Rarity</span>
-              <select id="sel-discord-min-rarity" class="input" style="width:auto;padding:4px 8px">
-                <option value="Off">Off</option>
-                <option value="Standard">Standard</option>
-                <option value="Enhanced">Enhanced</option>
-                <option value="HighGrade">HighGrade</option>
-                <option value="Exotic">Exotic</option>
-                <option value="Legendary">Legendary</option>
-              </select>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are looted or deposited">
-              <input id="chk-discord-loot" type="checkbox"> <span>On Loot</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are unequipped or swapped">
-              <input id="chk-discord-unequip" type="checkbox"> <span>On Unequip</span>
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send Discord item-detection alert when items are received as mission rewards">
-              <input id="chk-discord-mission" type="checkbox"> <span>On Mission Rewards</span>
-            </label>
           </div>
 
           <div class="filter-bar" style="gap:16px;flex-wrap:wrap;align-items:center">
@@ -1997,6 +1977,170 @@
           </div>
         </div>
 
+        <!-- Sub-tab: Global Depots (Milestone 16) -->
+        <div id="enhanced-sub-globaldepots" class="hidden">
+          <div class="section-heading">
+            <span>Global Depots (Automated Resource Consolidation) <span id="gd-unlock-badge" class="badge muted" style="margin-left:8px;font-size:11px">Checking...</span></span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="btn-gd-new-rule" class="btn" type="button">+ New Rule</button>
+              <button id="btn-gd-oneoff" class="btn" type="button">Quick One-Off Sweep</button>
+              <button id="btn-gd-sweep-all" class="btn" type="button">Sweep All Now</button>
+              <button id="btn-gd-refresh" class="btn" type="button">Refresh</button>
+            </div>
+          </div>
+
+          <div class="filter-bar" style="gap:16px;flex-wrap:wrap;align-items:center">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input id="chk-gd-enabled" type="checkbox"> <span>Scheduler Enabled</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Preview and log routes without dispatching real trade routes or spending credits">
+              <input id="chk-gd-dryrun" type="checkbox"> <span>Dry Run</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px" title="Never dispatch a route if its fee would drop credits below this reserve">
+              <span>Min Credit Reserve:</span>
+              <input id="num-gd-reserve" class="filter-input mono" type="number" min="0" step="10000" style="width:120px">
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Send batched Discord alerts via EchoMonitorBot when live routes dispatch">
+              <input id="chk-gd-discord" type="checkbox"> <span>Discord Alert</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+              <input id="chk-gd-verbose" type="checkbox"> <span class="muted">Verbose Log</span>
+            </label>
+            <span id="gd-session-stats" class="mono muted" style="font-size:11px;margin-left:auto">Session: 0 routes · 0 items · $0</span>
+          </div>
+
+          <div class="muted" style="font-size:11px;margin:4px 0 10px 0">
+            Pulls materials from stations outside a destination's sector supply network via self-cleaning one-off trade routes. Rules file: <code id="gd-rules-path"></code>
+          </div>
+
+          <div id="gd-rules-table" style="margin-bottom:14px"></div>
+
+          <!-- Global Depot Rule Editor / One-Off Sweep Panel -->
+          <div id="gd-rule-editor" class="rule-form hidden" style="margin-bottom:16px">
+            <div class="section-heading" style="margin-top:0">
+              <span id="gd-editor-title">Edit Global Depot Rule</span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button id="btn-gd-preview" class="btn" type="button">Preview Matches</button>
+                <button id="btn-gd-run-editor" class="btn" type="button">Run One-Off Sweep</button>
+                <button id="btn-gd-save" class="btn" type="button">Save Rule</button>
+                <button id="btn-gd-cancel" class="btn" type="button">Cancel</button>
+              </div>
+            </div>
+
+            <div class="rule-form-grid">
+              <div class="rule-field">
+                <label for="gd-f-name">Rule Name</label>
+                <input id="gd-f-name" class="filter-input" type="text" style="width:100%" placeholder="e.g. Strange Dust -> Orun Waystation">
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-dest">Destination Station</label>
+                <select id="gd-f-dest" class="filter-select" style="width:100%"></select>
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-scope">Source Scope</label>
+                <select id="gd-f-scope" class="filter-select" style="width:100%">
+                  <option value="OutsideDestinationNetwork">Outside Destination's Sector Network (Default)</option>
+                  <option value="NpcStationsOnly">NPC Stations Only</option>
+                  <option value="SpecificSources">Specific Sector(s) / Station(s)</option>
+                  <option value="AllUsableStations">All Usable Stations (Respects Outpost Keep-Rules)</option>
+                </select>
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-interval">Interval (minutes, 0 = manual only)</label>
+                <input id="gd-f-interval" class="filter-input mono" type="number" min="0" max="10080" step="5" value="60" style="width:100%">
+              </div>
+            </div>
+
+            <div id="gd-specific-sources-row" class="rule-form-grid hidden" style="margin-top:8px">
+              <div class="rule-field">
+                <label>Source Sectors (click to toggle)</label>
+                <div id="gd-f-sectors-selected" class="rule-pills" style="margin-bottom:4px"></div>
+                <select id="gd-f-sector-add" class="filter-select" style="width:100%"></select>
+              </div>
+              <div class="rule-field">
+                <label>Source Stations (click to add)</label>
+                <div id="gd-f-stations-selected" class="rule-pills" style="margin-bottom:4px"></div>
+                <select id="gd-f-station-add" class="filter-select" style="width:100%"></select>
+              </div>
+            </div>
+
+            <div class="rule-field" style="margin-top:10px">
+              <label>Material Groups <span class="muted">(leave items and groups empty to pull all shippable materials)</span></label>
+              <div id="gd-f-groups" class="pill-toggle-group">
+                <button type="button" class="pill-toggle" data-gd-group="Raw">Raw (Ore / Salvage)</button>
+                <button type="button" class="pill-toggle" data-gd-group="Refined">Refined (Canisters)</button>
+                <button type="button" class="pill-toggle" data-gd-group="ForgedGoods">Forged / Special (Strange Dust, Frames...)</button>
+                <button type="button" class="pill-toggle" data-gd-group="StationParts">Station Parts</button>
+                <button type="button" class="pill-toggle" data-gd-group="TradeGoods">Trade Goods</button>
+              </div>
+            </div>
+
+            <div class="rule-field" style="margin-top:10px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+                <label style="margin:0">Specific Materials:</label>
+                <input id="gd-f-item-search" class="filter-input" type="text" placeholder="Search materials (e.g. Strange Dust, Iron Ore)..." style="flex:1;min-width:200px">
+              </div>
+              <div id="gd-f-items-selected" class="rule-pills" style="margin-bottom:6px"></div>
+              <div id="gd-f-item-picker" class="stat-picker-list" style="max-height:130px"></div>
+            </div>
+
+            <div class="rule-field" style="margin-top:8px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px">
+                <label style="margin:0">Excluded Materials (optional):</label>
+                <input id="gd-f-excl-search" class="filter-input" type="text" placeholder="Search materials to exclude..." style="flex:1;min-width:200px">
+              </div>
+              <div id="gd-f-excl-selected" class="rule-pills" style="margin-bottom:6px"></div>
+              <div id="gd-f-excl-picker" class="stat-picker-list" style="max-height:95px"></div>
+            </div>
+
+            <div class="rule-form-grid" style="margin-top:10px">
+              <div class="rule-field">
+                <label for="gd-f-min-count">Min Batch Qty (per source)</label>
+                <input id="gd-f-min-count" class="filter-input mono" type="number" min="0" value="1" style="width:100%">
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-min-m3">Min Batch m³ (0 = off)</label>
+                <input id="gd-f-min-m3" class="filter-input mono" type="number" min="0" step="10" value="0" style="width:100%">
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-reserve-src">Keep at Source (qty)</label>
+                <input id="gd-f-reserve-src" class="filter-input mono" type="number" min="0" value="0" style="width:100%">
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-dest-fill">Dest Max Fill %</label>
+                <input id="gd-f-dest-fill" class="filter-input mono" type="number" min="1" max="100" value="85" style="width:100%">
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-dest-cap">Dest Item Cap (0 = none)</label>
+                <input id="gd-f-dest-cap" class="filter-input mono" type="number" min="0" value="0" style="width:100%">
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-max-jumps">Max Jumps (0 = 200)</label>
+                <input id="gd-f-max-jumps" class="filter-input mono" type="number" min="0" max="200" value="0" style="width:100%">
+              </div>
+              <div class="rule-field">
+                <label for="gd-f-max-fee">Max Fee / Route (0 = none)</label>
+                <input id="gd-f-max-fee" class="filter-input mono" type="number" min="0" step="1000" value="0" style="width:100%">
+              </div>
+              <div class="rule-field" style="display:flex;align-items:flex-end;gap:14px;padding-bottom:6px">
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0">
+                  <input id="gd-f-fast" type="checkbox"> <span>Fast Transit (4x fee)</span>
+                </label>
+                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0">
+                  <input id="gd-f-enabled" type="checkbox" checked> <span>Enabled</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="gd-preview-box" class="preview-box hidden" style="margin-top:12px"></div>
+          </div>
+
+          <div class="section-heading" style="margin-top:14px">
+            <span>Recent Global Depot Dispatches</span>
+          </div>
+          <div id="gd-events-table"></div>
+        </div>
+
         <!-- Shared Visual Rule Editor (Auto-Favorite / Auto-Sell / Auto-Buy) -->
         <div id="enhanced-rule-editor" class="rule-form hidden" style="margin-top:16px">
           <div class="section-heading" style="margin-top:0">
@@ -2112,6 +2256,102 @@
           </div>
 
           <div id="rf-preview-box" class="preview-box hidden"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab: Discord Bot Settings -->
+    <div id="pane-discord" class="tab-pane">
+      <div class="section-heading">
+        <span>Discord Bot Settings</span>
+        <span style="font-size:12px;color:var(--muted);font-weight:400">Changes sync live to EchoMonitorBot via SSE and persist in EchoMonitor config</span>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:8px">
+        <div class="card" style="padding:14px">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text)">Item Detection Alerts</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+              <span>Minimum Rarity</span>
+              <select id="sel-discord-min-rarity" class="input" style="width:auto;padding:4px 8px">
+                <option value="Off">Off</option>
+                <option value="Standard">Standard</option>
+                <option value="Enhanced">Enhanced</option>
+                <option value="HighGrade">HighGrade</option>
+                <option value="Exotic">Exotic</option>
+                <option value="Legendary">Legendary</option>
+              </select>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send Discord item-detection alert when items are looted or deposited">
+              <input id="chk-discord-loot" type="checkbox"> <span>Alert on Loot / Deposit</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send Discord item-detection alert when items are unequipped or swapped">
+              <input id="chk-discord-unequip" type="checkbox"> <span>Alert on Unequip / Swap</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send Discord item-detection alert when items are received as mission rewards">
+              <input id="chk-discord-mission" type="checkbox"> <span>Alert on Mission Rewards</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send Discord alert when a ship blueprint reaches 100% and can be unlocked">
+              <input id="chk-discord-bp-ready" type="checkbox"> <span>Alert on Ship Blueprint Ready (100%)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text)">Game &amp; Empire Alerts</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-stuck" type="checkbox"> <span>Stuck ECHO Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-raid" type="checkbox"> <span>Empire Raid / Siege Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-outpost-full" type="checkbox"> <span>Outpost Storage Full (&ge;95%) Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Send batched Discord alerts when EchoEnhanced Global Depots dispatches live consolidation routes">
+              <input id="chk-discord-globaldepots" type="checkbox"> <span>Global Depots Dispatch Alerts <span style="font-size:11px;color:var(--muted)">(EchoEnhanced)</span></span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-offline-crash" type="checkbox"> <span>Offline / Crash Alerts</span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-clean-shutdown" type="checkbox"> <span>Clean Game Shutdown Notice</span>
+            </label>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px">
+              <span>Offline Alert Delay (seconds)</span>
+              <input id="num-discord-offline-secs" type="number" min="5" max="3600" step="5" class="input" style="width:90px;padding:4px 8px">
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text)">Session Digest &amp; Mentions</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:10px" title="0 disables periodic session digest messages">
+              <span>Digest Interval (minutes, 0 = off)</span>
+              <input id="num-discord-digest-mins" type="number" min="0" max="1440" step="5" class="input" style="width:90px;padding:4px 8px">
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+              <input id="chk-discord-siege-mentions" type="checkbox"> <span>Enable Raid / Siege @Mentions</span>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px">
+              <span style="font-size:12px;color:var(--muted)">Siege Mention User IDs (comma-separated, optional override)</span>
+              <input id="txt-discord-siege-ids" type="text" class="input" placeholder="Leave blank to use echomonitor_bot.json / .env" style="padding:6px 8px">
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="padding:14px">
+          <div style="font-weight:600;margin-bottom:10px;color:var(--text)">Bot Lifecycle</div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Automatically launch EchoMonitorBot.exe when Vanguard Galaxy starts (takes effect on next game launch)">
+              <input id="chk-discord-autolaunch" type="checkbox"> <span>Auto-Launch Bot on Game Start <span style="font-size:11px;color:var(--muted)">(next launch)</span></span>
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer" title="Automatically exit EchoMonitorBot when Vanguard Galaxy closes cleanly">
+              <input id="chk-discord-exit-clean" type="checkbox"> <span>Exit Bot on Clean Game Shutdown</span>
+            </label>
+          </div>
         </div>
       </div>
     </div>
@@ -3816,6 +4056,10 @@
         $("subcount-drones").textContent = String(data.droneLoadouts.presets.length);
       }
 
+      if (data.globalDepots) {
+        renderGlobalDepotsStatus(data.globalDepots);
+      }
+
       if (enhancedCatalog.substats.length === 0) {
         fetchEnhancedCatalog();
       }
@@ -4353,6 +4597,7 @@
       $("enhanced-sub-drones").classList.toggle("hidden", target !== "drones");
       $("enhanced-sub-aspects").classList.toggle("hidden", target !== "aspects");
       $("enhanced-sub-crosssystem").classList.toggle("hidden", target !== "crosssystem");
+      $("enhanced-sub-globaldepots").classList.toggle("hidden", target !== "globaldepots");
       if (target === "drones") {
         loadDroneLoadoutsTab();
       }
@@ -4361,6 +4606,9 @@
       }
       if (target === "crosssystem") {
         loadCrossSystemTab();
+      }
+      if (target === "globaldepots") {
+        loadGlobalDepotsTab();
       }
     });
   });
@@ -4832,16 +5080,42 @@
       $("chk-discord-loot").checked = cfg.lootAlertOnLoot !== false;
       $("chk-discord-unequip").checked = !!cfg.lootAlertOnUnequip;
       $("chk-discord-mission").checked = cfg.lootAlertOnMissionReward !== false;
+      $("chk-discord-bp-ready").checked = cfg.alertOnBlueprintReady !== false;
+      $("chk-discord-stuck").checked = cfg.alertOnStuckEcho !== false;
+      $("chk-discord-raid").checked = cfg.alertOnRaidSiege !== false;
+      $("chk-discord-outpost-full").checked = cfg.alertOnOutpostStorageFull !== false;
+      $("chk-discord-offline-crash").checked = cfg.alertOnOfflineCrash !== false;
+      $("chk-discord-clean-shutdown").checked = cfg.alertOnCleanShutdown !== false;
+      $("num-discord-offline-secs").value = typeof cfg.offlineAlertSeconds === "number" ? cfg.offlineAlertSeconds : 30;
+      $("num-discord-digest-mins").value = typeof cfg.digestIntervalMinutes === "number" ? cfg.digestIntervalMinutes : 60;
+      $("chk-discord-siege-mentions").checked = cfg.siegeMentionsEnabled !== false;
+      $("txt-discord-siege-ids").value = cfg.siegeMentionUserIds || "";
+      $("chk-discord-autolaunch").checked = !!cfg.autoLaunchBot;
+      $("chk-discord-exit-clean").checked = cfg.exitOnCleanShutdown !== false;
     } catch (_) {}
   }
 
   async function saveDiscordAlertsConfig() {
     try {
+      const offlineSecs = Math.max(5, parseInt($("num-discord-offline-secs").value, 10) || 30);
+      const digestMins = Math.max(0, parseInt($("num-discord-digest-mins").value, 10) || 0);
       const payload = {
         minLootAlertRarity: $("sel-discord-min-rarity").value,
         lootAlertOnLoot: $("chk-discord-loot").checked,
         lootAlertOnUnequip: $("chk-discord-unequip").checked,
-        lootAlertOnMissionReward: $("chk-discord-mission").checked
+        lootAlertOnMissionReward: $("chk-discord-mission").checked,
+        alertOnBlueprintReady: $("chk-discord-bp-ready").checked,
+        alertOnStuckEcho: $("chk-discord-stuck").checked,
+        alertOnRaidSiege: $("chk-discord-raid").checked,
+        alertOnOutpostStorageFull: $("chk-discord-outpost-full").checked,
+        alertOnOfflineCrash: $("chk-discord-offline-crash").checked,
+        alertOnCleanShutdown: $("chk-discord-clean-shutdown").checked,
+        offlineAlertSeconds: offlineSecs,
+        digestIntervalMinutes: digestMins,
+        siegeMentionsEnabled: $("chk-discord-siege-mentions").checked,
+        siegeMentionUserIds: $("txt-discord-siege-ids").value.trim(),
+        autoLaunchBot: $("chk-discord-autolaunch").checked,
+        exitOnCleanShutdown: $("chk-discord-exit-clean").checked
       };
       const resp = await fetch("/api/alerts/config", {
         method: "POST",
@@ -4849,13 +5123,19 @@
         body: JSON.stringify(payload)
       });
       const data = await resp.json();
-      showToast(data.ok ? "Discord item alert settings updated." : ("Discord alert config error: " + (data.error || "Unknown")), !data.ok);
+      showToast(data.ok ? "Discord Bot settings updated." : ("Discord Bot config error: " + (data.error || "Unknown")), !data.ok);
     } catch (e) {
-      showToast("Error updating Discord alert settings: " + e.message, true);
+      showToast("Error updating Discord Bot settings: " + e.message, true);
     }
   }
 
-  ["sel-discord-min-rarity", "chk-discord-loot", "chk-discord-unequip", "chk-discord-mission"].forEach((id) => {
+  [
+    "sel-discord-min-rarity", "chk-discord-loot", "chk-discord-unequip", "chk-discord-mission",
+    "chk-discord-bp-ready", "chk-discord-stuck", "chk-discord-raid", "chk-discord-outpost-full",
+    "chk-discord-offline-crash", "chk-discord-clean-shutdown", "num-discord-offline-secs",
+    "num-discord-digest-mins", "chk-discord-siege-mentions", "txt-discord-siege-ids",
+    "chk-discord-autolaunch", "chk-discord-exit-clean"
+  ].forEach((id) => {
     $(id).addEventListener("change", saveDiscordAlertsConfig);
   });
   loadDiscordAlertsConfig();
@@ -5262,6 +5542,649 @@
       renderKillmailDetail(null);
       fetchKills();
     } catch { }
+  });
+
+  // ---------------------------------------------------------------- Global Depots (Milestone 16)
+  let gdRules = [];
+  let gdCatalog = { stations: [], sectors: [], materials: [], groups: [] };
+  let gdCatalogLoaded = false;
+  let gdEditIndex = -1; // -1 = new rule, -2 = quick one-off sweep, >=0 = editing rule index
+  let gdDraftItems = [];
+  let gdDraftExcludedItems = [];
+  let gdDraftSectorGuids = [];
+  let gdDraftStationGuids = [];
+
+  function gdEsc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function gdFmtScope(scope) {
+    switch (scope) {
+      case "OutsideDestinationNetwork": return "Outside Dest Network";
+      case "NpcStationsOnly": return "NPC Stations Only";
+      case "SpecificSources": return "Specific Sources";
+      case "AllUsableStations": return "All Usable Stations";
+      default: return scope || "Outside Dest Network";
+    }
+  }
+
+  function gdMaterialName(id) {
+    const found = (gdCatalog.materials || []).find((m) => m.id === id);
+    return found ? found.name : id;
+  }
+
+  function gdStationLabel(guid, fallback) {
+    const found = (gdCatalog.stations || []).find((s) => s.guid === guid);
+    if (found) {
+      return found.name + (found.systemName ? " (" + found.systemName + ")" : "");
+    }
+    return fallback || guid || "Unknown";
+  }
+
+  function gdSectorName(guid) {
+    const found = (gdCatalog.sectors || []).find((s) => s.guid === guid);
+    return found ? found.name : guid;
+  }
+
+  function gdFmtMaterialsSummary(rule) {
+    const parts = [];
+    if (Array.isArray(rule.groups) && rule.groups.length) {
+      parts.push("Groups: " + rule.groups.join(", "));
+    }
+    if (Array.isArray(rule.itemIds) && rule.itemIds.length) {
+      parts.push(rule.itemIds.map(gdMaterialName).join(", "));
+    }
+    if (parts.length === 0) parts.push("All Shippable Materials");
+    if (Array.isArray(rule.excludedItemIds) && rule.excludedItemIds.length) {
+      parts.push("except " + rule.excludedItemIds.map(gdMaterialName).join(", "));
+    }
+    return parts.join(" · ");
+  }
+
+  function gdFmtNextRun(rule) {
+    if (!rule.enabled) return "Disabled";
+    if (!rule.intervalMinutes || rule.intervalMinutes <= 0) return "Manual only";
+    if (!rule.nextRunUtc) return "Every " + rule.intervalMinutes + "m";
+    const diffSec = Math.round((new Date(rule.nextRunUtc).getTime() - Date.now()) / 1000);
+    if (diffSec <= 0) return "Due now (" + rule.intervalMinutes + "m)";
+    return "In " + fmtDuration(diffSec) + " (" + rule.intervalMinutes + "m)";
+  }
+
+  function renderGlobalDepotsStatus(st) {
+    if (!st) return;
+    $("subcount-globaldepots").textContent = (st.enabledRules || 0) + "/" + (st.totalRules || 0);
+    $("chk-gd-enabled").checked = !!st.enabled;
+    $("chk-gd-dryrun").checked = !!st.dryRun;
+    $("chk-gd-discord").checked = !!st.discordAlert;
+    $("chk-gd-verbose").checked = !!st.verboseLog;
+    const discChk = $("chk-discord-globaldepots");
+    if (discChk) discChk.checked = !!st.discordAlert;
+    if (document.activeElement !== $("num-gd-reserve")) {
+      $("num-gd-reserve").value = String(Math.round(st.minCreditReserve || 0));
+    }
+    $("gd-rules-path").textContent = st.rulesPath || "";
+    $("gd-session-stats").textContent =
+      "Session: " + (st.sessionDispatchedRoutes || 0) + " routes · " +
+      (st.sessionDispatchedItems || 0).toLocaleString() + " items · $" +
+      Math.round(st.sessionTotalFees || 0).toLocaleString();
+
+    const badge = $("gd-unlock-badge");
+    if (badge) {
+      badge.textContent = st.tradeRoutesUnlocked ? "Trade Routes Unlocked" : "Trade Routes Locked";
+      badge.style.color = st.tradeRoutesUnlocked ? "var(--good)" : "var(--warn)";
+    }
+    renderGlobalDepotsEvents(st.recentEvents || []);
+  }
+
+  function renderGlobalDepotsEvents(events) {
+    const el = $("gd-events-table");
+    if (!el) return;
+    if (!events || events.length === 0) {
+      el.innerHTML = '<div class="empty-state">No Global Depot dispatches recorded this session.</div>';
+      return;
+    }
+    let html = '<table class="data-table"><thead><tr><th>Time</th><th>Rule</th><th>Route</th><th>Jumps</th><th>Items</th><th>Volume</th><th>Fee</th><th>Action</th></tr></thead><tbody>';
+    for (const e of events) {
+      const ts = e.timestampUtc ? new Date(e.timestampUtc).toLocaleTimeString() : "";
+      const actColor = e.dryRun ? "var(--warn)" : "var(--good)";
+      html += '<tr>' +
+        '<td class="mono muted">' + gdEsc(ts) + '</td>' +
+        '<td>' + gdEsc(e.ruleName) + '</td>' +
+        '<td>' + gdEsc(e.sourceStation) + ' <span class="muted">→</span> ' + gdEsc(e.destinationStation) + '</td>' +
+        '<td class="mono">' + (e.jumps || 0) + 'j</td>' +
+        '<td>' + gdEsc(e.itemsSummary) + '</td>' +
+        '<td class="mono">' + Math.round(e.volumeM3 || 0).toLocaleString() + ' m³</td>' +
+        '<td class="mono">$' + Math.round(e.fee || 0).toLocaleString() + '</td>' +
+        '<td style="color:' + actColor + ';font-weight:600">' + gdEsc(e.action) + '</td>' +
+        '</tr>';
+    }
+    html += '</tbody></table>';
+    el.innerHTML = html;
+  }
+
+  function renderGlobalDepotsRules() {
+    const el = $("gd-rules-table");
+    if (!el) return;
+    if (!gdRules || gdRules.length === 0) {
+      el.innerHTML = '<div class="empty-state">No Global Depot rules yet. Click <strong>+ New Rule</strong> to consolidate materials (e.g. Strange Dust → Orun Waystation).</div>';
+      return;
+    }
+    let html = '<table class="data-table"><thead><tr><th>Rule</th><th>Destination</th><th>Source Scope</th><th>Materials</th><th>Schedule</th><th>Last Run</th><th style="text-align:right">Actions</th></tr></thead><tbody>';
+    gdRules.forEach((r, idx) => {
+      const dim = r.enabled ? "" : ' style="opacity:0.55"';
+      html += '<tr' + dim + '>' +
+        '<td><strong>' + gdEsc(r.name) + '</strong></td>' +
+        '<td>' + gdEsc(gdStationLabel(r.destinationStationGuid, r.destinationStationName)) + '</td>' +
+        '<td>' + gdEsc(gdFmtScope(r.sourceScope)) + '</td>' +
+        '<td>' + gdEsc(gdFmtMaterialsSummary(r)) + '</td>' +
+        '<td class="mono muted">' + gdEsc(gdFmtNextRun(r)) + '</td>' +
+        '<td class="muted" style="font-size:12px">' + gdEsc(r.lastSummary || "—") + '</td>' +
+        '<td style="text-align:right;white-space:nowrap">' +
+          '<button type="button" class="btn gd-btn-preview" data-idx="' + idx + '" style="padding:3px 7px;font-size:11px;margin-right:4px">Preview</button>' +
+          '<button type="button" class="btn gd-btn-run" data-idx="' + idx + '" style="padding:3px 7px;font-size:11px;margin-right:4px">Run</button>' +
+          '<button type="button" class="btn gd-btn-edit" data-idx="' + idx + '" style="padding:3px 7px;font-size:11px;margin-right:4px">Edit</button>' +
+          '<button type="button" class="btn gd-btn-del" data-idx="' + idx + '" style="padding:3px 7px;font-size:11px;color:var(--bad)">Del</button>' +
+        '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    el.innerHTML = html;
+
+    el.querySelectorAll(".gd-btn-preview").forEach((b) => b.addEventListener("click", () => {
+      const idx = parseInt(b.getAttribute("data-idx"), 10);
+      openGlobalDepotEditor(idx);
+      previewGlobalDepotDraft();
+    }));
+    el.querySelectorAll(".gd-btn-run").forEach((b) => b.addEventListener("click", () => {
+      const idx = parseInt(b.getAttribute("data-idx"), 10);
+      runGlobalDepotRule(gdRules[idx].id);
+    }));
+    el.querySelectorAll(".gd-btn-edit").forEach((b) => b.addEventListener("click", () => {
+      openGlobalDepotEditor(parseInt(b.getAttribute("data-idx"), 10));
+    }));
+    el.querySelectorAll(".gd-btn-del").forEach((b) => b.addEventListener("click", () => {
+      deleteGlobalDepotRule(parseInt(b.getAttribute("data-idx"), 10));
+    }));
+  }
+
+  function populateGlobalDepotSelects() {
+    const destSel = $("gd-f-dest");
+    const addStSel = $("gd-f-station-add");
+    const addSecSel = $("gd-f-sector-add");
+    if (!destSel || !addStSel || !addSecSel) return;
+
+    const prevDest = destSel.value;
+    const groups = {
+      outpost: { label: "Player Outposts", list: [] },
+      depot: { label: "Sector Supply Depots", list: [] },
+      home: { label: "Home Station", list: [] },
+      npc: { label: "Visited NPC Stations", list: [] }
+    };
+    for (const s of (gdCatalog.stations || [])) {
+      (groups[s.kind] || groups.npc).list.push(s);
+    }
+
+    function buildStationOptions(placeholder) {
+      let html = '<option value="">' + gdEsc(placeholder) + '</option>';
+      for (const k of ["outpost", "depot", "home", "npc"]) {
+        const g = groups[k];
+        if (!g.list.length) continue;
+        html += '<optgroup label="' + gdEsc(g.label) + '">';
+        for (const s of g.list) {
+          const capTag = s.capacity > 0 ? " [" + s.fillPct + "%]" : "";
+          const typeTag = s.outpostType ? " · " + s.outpostType : "";
+          const label = s.name + " (" + s.systemName + (s.sectorName ? ", " + s.sectorName : "") + typeTag + ")" + capTag;
+          html += '<option value="' + gdEsc(s.guid) + '">' + gdEsc(label) + '</option>';
+        }
+        html += '</optgroup>';
+      }
+      return html;
+    }
+
+    destSel.innerHTML = buildStationOptions("-- Select Destination Station --");
+    if (prevDest) destSel.value = prevDest;
+    addStSel.innerHTML = buildStationOptions("+ Add Specific Source Station...");
+
+    let secHtml = '<option value="">+ Add Specific Source Sector...</option>';
+    for (const sec of (gdCatalog.sectors || [])) {
+      const tag = sec.hasDepot ? " [Has Depot: " + sec.depotName + "]" : " [No Depot]";
+      secHtml += '<option value="' + gdEsc(sec.guid) + '">' + gdEsc(sec.name + tag) + '</option>';
+    }
+    addSecSel.innerHTML = secHtml;
+  }
+
+  function renderGdMaterialPickers() {
+    function renderPicker(searchId, selId, listId, arr, isExcl) {
+      const selEl = $(selId);
+      const listEl = $(listId);
+      const q = ($(searchId)?.value || "").trim().toLowerCase();
+
+      selEl.innerHTML = arr.length === 0
+        ? '<span class="muted" style="font-size:11px">None selected</span>'
+        : arr.map((id) =>
+            '<span class="pill" style="cursor:pointer" data-rm="' + gdEsc(id) + '">' + gdEsc(gdMaterialName(id)) + ' ×</span>'
+          ).join(" ");
+      selEl.querySelectorAll("[data-rm]").forEach((p) => p.addEventListener("click", () => {
+        const id = p.getAttribute("data-rm");
+        const i = arr.indexOf(id);
+        if (i >= 0) arr.splice(i, 1);
+        renderGdMaterialPickers();
+      }));
+
+      const matches = (gdCatalog.materials || []).filter((m) => {
+        if (arr.includes(m.id)) return false;
+        if (!q) return true;
+        return m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || (m.group || "").toLowerCase().includes(q);
+      }).slice(0, 60);
+
+      listEl.innerHTML = matches.map((m) =>
+        '<button type="button" class="btn" style="padding:2px 7px;font-size:11px;margin:2px" data-add="' + gdEsc(m.id) + '">' +
+        gdEsc(m.name) + ' <span class="muted">(' + gdEsc(m.group) + ')</span></button>'
+      ).join("");
+      listEl.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => {
+        const id = b.getAttribute("data-add");
+        if (!arr.includes(id)) arr.push(id);
+        renderGdMaterialPickers();
+      }));
+    }
+
+    renderPicker("gd-f-item-search", "gd-f-items-selected", "gd-f-item-picker", gdDraftItems, false);
+    renderPicker("gd-f-excl-search", "gd-f-excl-selected", "gd-f-excl-picker", gdDraftExcludedItems, true);
+  }
+
+  function renderGdSourcePills() {
+    const secEl = $("gd-f-sectors-selected");
+    const stEl = $("gd-f-stations-selected");
+    secEl.innerHTML = gdDraftSectorGuids.length === 0
+      ? '<span class="muted" style="font-size:11px">No sectors selected</span>'
+      : gdDraftSectorGuids.map((g) => '<span class="pill" style="cursor:pointer" data-rm-sec="' + gdEsc(g) + '">' + gdEsc(gdSectorName(g)) + ' ×</span>').join(" ");
+    secEl.querySelectorAll("[data-rm-sec]").forEach((p) => p.addEventListener("click", () => {
+      gdDraftSectorGuids = gdDraftSectorGuids.filter((x) => x !== p.getAttribute("data-rm-sec"));
+      renderGdSourcePills();
+    }));
+
+    stEl.innerHTML = gdDraftStationGuids.length === 0
+      ? '<span class="muted" style="font-size:11px">No stations selected</span>'
+      : gdDraftStationGuids.map((g) => '<span class="pill" style="cursor:pointer" data-rm-st="' + gdEsc(g) + '">' + gdEsc(gdStationLabel(g)) + ' ×</span>').join(" ");
+    stEl.querySelectorAll("[data-rm-st]").forEach((p) => p.addEventListener("click", () => {
+      gdDraftStationGuids = gdDraftStationGuids.filter((x) => x !== p.getAttribute("data-rm-st"));
+      renderGdSourcePills();
+    }));
+  }
+
+  function syncGdScopeVisibility() {
+    $("gd-specific-sources-row").classList.toggle("hidden", $("gd-f-scope").value !== "SpecificSources");
+  }
+
+  function openGlobalDepotEditor(idx) {
+    gdEditIndex = idx;
+    const isOneOff = idx === -2;
+    const rule = idx >= 0 ? gdRules[idx] : {
+      id: "",
+      name: isOneOff ? "One-Off Sweep" : "",
+      enabled: true,
+      destinationStationGuid: "",
+      destinationStationName: "",
+      sourceScope: "OutsideDestinationNetwork",
+      sourceSectorGuids: [],
+      sourceStationGuids: [],
+      excludedStationGuids: [],
+      itemIds: [],
+      groups: [],
+      excludedItemIds: [],
+      excludedGroups: [],
+      intervalMinutes: isOneOff ? 0 : 60,
+      minItemCount: 1,
+      minVolumeM3: 0,
+      reserveAtSource: 0,
+      destMaxFillPct: 85,
+      destTargetCap: 0,
+      maxJumps: 0,
+      maxFeePerRoute: 0,
+      fastTransit: false
+    };
+
+    $("gd-editor-title").textContent = isOneOff
+      ? "Quick One-Off Sweep (No Rule Saved)"
+      : (idx >= 0 ? "Edit Global Depot Rule" : "New Global Depot Rule");
+    $("btn-gd-save").classList.toggle("hidden", isOneOff);
+
+    $("gd-f-name").value = rule.name || "";
+    $("gd-f-dest").value = rule.destinationStationGuid || "";
+    $("gd-f-scope").value = rule.sourceScope || "OutsideDestinationNetwork";
+    $("gd-f-interval").value = String(rule.intervalMinutes ?? 60);
+    $("gd-f-min-count").value = String(rule.minItemCount ?? 1);
+    $("gd-f-min-m3").value = String(rule.minVolumeM3 ?? 0);
+    $("gd-f-reserve-src").value = String(rule.reserveAtSource ?? 0);
+    $("gd-f-dest-fill").value = String(rule.destMaxFillPct ?? 85);
+    $("gd-f-dest-cap").value = String(rule.destTargetCap ?? 0);
+    $("gd-f-max-jumps").value = String(rule.maxJumps ?? 0);
+    $("gd-f-max-fee").value = String(rule.maxFeePerRoute ?? 0);
+    $("gd-f-fast").checked = !!rule.fastTransit;
+    $("gd-f-enabled").checked = rule.enabled !== false;
+
+    const grpSet = new Set(rule.groups || []);
+    document.querySelectorAll("#gd-f-groups [data-gd-group]").forEach((b) => {
+      b.classList.toggle("active", grpSet.has(b.getAttribute("data-gd-group")));
+    });
+
+    gdDraftItems = [...(rule.itemIds || [])];
+    gdDraftExcludedItems = [...(rule.excludedItemIds || [])];
+    gdDraftSectorGuids = [...(rule.sourceSectorGuids || [])];
+    gdDraftStationGuids = [...(rule.sourceStationGuids || [])];
+
+    syncGdScopeVisibility();
+    renderGdMaterialPickers();
+    renderGdSourcePills();
+    $("gd-preview-box").classList.add("hidden");
+    $("gd-preview-box").innerHTML = "";
+    $("gd-rule-editor").classList.remove("hidden");
+  }
+
+  function readGlobalDepotDraft() {
+    const destGuid = $("gd-f-dest").value;
+    const stObj = (gdCatalog.stations || []).find((s) => s.guid === destGuid);
+    const groups = [];
+    document.querySelectorAll("#gd-f-groups [data-gd-group].active").forEach((b) => {
+      groups.push(b.getAttribute("data-gd-group"));
+    });
+
+    const existing = gdEditIndex >= 0 ? gdRules[gdEditIndex] : null;
+    return {
+      id: existing ? existing.id : "",
+      name: $("gd-f-name").value.trim() || (stObj ? ("Pull -> " + stObj.name) : "Global Depot Rule"),
+      enabled: $("gd-f-enabled").checked,
+      destinationStationGuid: destGuid,
+      destinationStationName: stObj ? stObj.name : "",
+      sourceScope: $("gd-f-scope").value,
+      sourceSectorGuids: [...gdDraftSectorGuids],
+      sourceStationGuids: [...gdDraftStationGuids],
+      excludedStationGuids: existing ? (existing.excludedStationGuids || []) : [],
+      itemIds: [...gdDraftItems],
+      groups: groups,
+      excludedItemIds: [...gdDraftExcludedItems],
+      excludedGroups: existing ? (existing.excludedGroups || []) : [],
+      intervalMinutes: parseInt($("gd-f-interval").value, 10) || 0,
+      minItemCount: Math.max(0, parseInt($("gd-f-min-count").value, 10) || 0),
+      minVolumeM3: Math.max(0, parseFloat($("gd-f-min-m3").value) || 0),
+      reserveAtSource: Math.max(0, parseInt($("gd-f-reserve-src").value, 10) || 0),
+      destMaxFillPct: Math.max(1, Math.min(100, parseFloat($("gd-f-dest-fill").value) || 85)),
+      destTargetCap: Math.max(0, parseInt($("gd-f-dest-cap").value, 10) || 0),
+      maxJumps: Math.max(0, Math.min(200, parseInt($("gd-f-max-jumps").value, 10) || 0)),
+      maxFeePerRoute: Math.max(0, parseFloat($("gd-f-max-fee").value) || 0),
+      fastTransit: $("gd-f-fast").checked
+    };
+  }
+
+  function renderGdPreviewResult(data, titlePrefix) {
+    const box = $("gd-preview-box");
+    box.classList.remove("hidden");
+    if (!data || !data.ok) {
+      box.innerHTML = '<div style="color:var(--bad)">' + gdEsc((data && data.error) || "Preview failed") + '</div>';
+      return;
+    }
+    const matches = data.matches || [];
+    const skipped = data.skipped || [];
+    const freeStr = data.destinationFreeM3 >= 0 ? (" · Dest room left: " + Math.round(data.destinationFreeM3).toLocaleString() + " m³") : " · Dest room: Unlimited";
+    let html = '<div style="font-weight:600;margin-bottom:8px">' + gdEsc(titlePrefix) + ': ' +
+      matches.length + ' route(s) · ' + (data.dispatchedItems || 0).toLocaleString() + ' items · ' +
+      Math.round(data.totalVolumeM3 || 0).toLocaleString() + ' m³ · Est. $' +
+      Math.round(data.totalFee || 0).toLocaleString() + freeStr + '</div>';
+
+    if (matches.length === 0) {
+      html += '<div class="muted">No eligible source stations currently qualify.</div>';
+    } else {
+      html += '<table class="data-table"><thead><tr><th>Source Station</th><th>System / Sector</th><th>Jumps</th><th>Items</th><th>Volume</th><th>ETA</th><th>Est. Fee</th></tr></thead><tbody>';
+      for (const m of matches) {
+        html += '<tr>' +
+          '<td>' + gdEsc(m.sourceStation) + '</td>' +
+          '<td class="muted">' + gdEsc(m.sourceSystem + (m.sourceSector ? " (" + m.sourceSector + ")" : "")) + '</td>' +
+          '<td class="mono">' + m.jumps + 'j</td>' +
+          '<td>' + gdEsc(m.itemsSummary) + '</td>' +
+          '<td class="mono">' + Math.round(m.volumeM3 || 0).toLocaleString() + ' m³</td>' +
+          '<td class="mono">' + fmtDuration(m.transitSeconds) + '</td>' +
+          '<td class="mono">$' + Math.round(m.fee || 0).toLocaleString() + '</td>' +
+          '</tr>';
+      }
+      html += '</tbody></table>';
+    }
+
+    if (skipped.length > 0) {
+      html += '<div class="muted" style="margin-top:8px;font-size:11px"><strong>Skipped (' + skipped.length + '):</strong> ' +
+        skipped.slice(0, 8).map((s) => gdEsc(s.sourceStation) + ' (' + gdEsc(s.reason) + ')').join(" · ") +
+        (skipped.length > 8 ? ' · +' + (skipped.length - 8) + ' more' : '') + '</div>';
+    }
+    box.innerHTML = html;
+  }
+
+  async function previewGlobalDepotDraft() {
+    const draft = readGlobalDepotDraft();
+    if (!draft.destinationStationGuid) {
+      showToast("Select a destination station first.", true);
+      return;
+    }
+    try {
+      const resp = await fetch("/api/enhanced/globaldepots/preview", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rule: draft })
+      });
+      const data = await resp.json();
+      renderGdPreviewResult(data, "Live Preview");
+    } catch (e) {
+      showToast("Preview error: " + e.message, true);
+    }
+  }
+
+  async function saveGlobalDepotDraft() {
+    const draft = readGlobalDepotDraft();
+    if (!draft.destinationStationGuid) {
+      showToast("Select a destination station before saving.", true);
+      return;
+    }
+    const next = [...gdRules];
+    if (gdEditIndex >= 0) next[gdEditIndex] = draft;
+    else next.push(draft);
+
+    try {
+      const resp = await fetch("/api/enhanced/globaldepots/rules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: next })
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        showToast("Save failed: " + (data.error || "Unknown"), true);
+        return;
+      }
+      gdRules = data.rules || [];
+      renderGlobalDepotsRules();
+      $("gd-rule-editor").classList.add("hidden");
+      showToast("Global Depot rule saved.");
+      fetchEnhancedStatus(false);
+    } catch (e) {
+      showToast("Save error: " + e.message, true);
+    }
+  }
+
+  async function deleteGlobalDepotRule(idx) {
+    const next = gdRules.filter((_, i) => i !== idx);
+    try {
+      const resp = await fetch("/api/enhanced/globaldepots/rules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: next })
+      });
+      const data = await resp.json();
+      if (data.ok) {
+        gdRules = data.rules || [];
+        renderGlobalDepotsRules();
+        showToast("Global Depot rule deleted.");
+        fetchEnhancedStatus(false);
+      }
+    } catch (e) {
+      showToast("Delete error: " + e.message, true);
+    }
+  }
+
+  async function runGlobalDepotRule(ruleId) {
+    try {
+      const resp = await fetch("/api/enhanced/globaldepots/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ruleId: ruleId })
+      });
+      const data = await resp.json();
+      if (!data.ok) {
+        showToast("Run error: " + (data.error || "Unknown"), true);
+        return;
+      }
+      const prefix = data.dryRun ? "[DryRun] " : "";
+      showToast(prefix + (data.dispatchedRoutes || 0) + " route(s), " + (data.dispatchedItems || 0).toLocaleString() + " items, $" + Math.round(data.totalFee || 0).toLocaleString());
+      loadGlobalDepotsTab();
+      fetchEnhancedStatus(false);
+    } catch (e) {
+      showToast("Run error: " + e.message, true);
+    }
+  }
+
+  async function runGlobalDepotOneOffFromEditor() {
+    const draft = readGlobalDepotDraft();
+    if (!draft.destinationStationGuid) {
+      showToast("Select a destination station first.", true);
+      return;
+    }
+    try {
+      const resp = await fetch("/api/enhanced/globaldepots/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rule: draft })
+      });
+      const data = await resp.json();
+      renderGdPreviewResult(data, data.dryRun ? "One-Off Sweep (Dry Run)" : "One-Off Sweep Dispatched");
+      if (data.ok) {
+        showToast((data.dryRun ? "[DryRun] " : "") + (data.dispatchedRoutes || 0) + " route(s) processed.");
+        fetchEnhancedStatus(false);
+      }
+    } catch (e) {
+      showToast("One-off sweep error: " + e.message, true);
+    }
+  }
+
+  async function saveGlobalDepotsConfig(overrides) {
+    try {
+      const payload = Object.assign({
+        enabled: $("chk-gd-enabled").checked,
+        dryRun: $("chk-gd-dryrun").checked,
+        minCreditReserve: Math.max(0, parseInt($("num-gd-reserve").value, 10) || 0),
+        discordAlert: $("chk-gd-discord").checked,
+        verboseLog: $("chk-gd-verbose").checked
+      }, overrides || {});
+      const resp = await fetch("/api/enhanced/globaldepots/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await resp.json();
+      if (data.ok && data.status) {
+        renderGlobalDepotsStatus(data.status);
+        showToast("Global Depots settings updated.");
+      } else {
+        showToast("Config error: " + ((data && data.error) || "Unknown"), true);
+      }
+    } catch (e) {
+      showToast("Error updating Global Depots config: " + e.message, true);
+    }
+  }
+
+  async function loadGlobalDepotsTab() {
+    try {
+      const reqs = [fetch("/api/enhanced/globaldepots/rules", { cache: "no-store" })];
+      if (!gdCatalogLoaded) reqs.push(fetch("/api/enhanced/globaldepots/catalog", { cache: "no-store" }));
+      const resps = await Promise.all(reqs);
+      if (resps[1] && resps[1].ok) {
+        const cat = await resps[1].json();
+        if (cat && cat.ok) {
+          gdCatalog = cat;
+          gdCatalogLoaded = true;
+          populateGlobalDepotSelects();
+        }
+      }
+      if (resps[0] && resps[0].ok) {
+        const rdata = await resps[0].json();
+        if (rdata && rdata.ok) {
+          gdRules = rdata.rules || [];
+          renderGlobalDepotsRules();
+        }
+      }
+    } catch (e) {
+      showToast("Error loading Global Depots: " + e.message, true);
+    }
+  }
+
+  $("btn-gd-new-rule")?.addEventListener("click", () => {
+    if (!gdCatalogLoaded) loadGlobalDepotsTab().then(() => openGlobalDepotEditor(-1));
+    else openGlobalDepotEditor(-1);
+  });
+  $("btn-gd-oneoff")?.addEventListener("click", () => {
+    if (!gdCatalogLoaded) loadGlobalDepotsTab().then(() => openGlobalDepotEditor(-2));
+    else openGlobalDepotEditor(-2);
+  });
+  $("btn-gd-refresh")?.addEventListener("click", () => {
+    gdCatalogLoaded = false;
+    loadGlobalDepotsTab();
+    fetchEnhancedStatus(false);
+  });
+  $("btn-gd-sweep-all")?.addEventListener("click", async () => {
+    try {
+      const resp = await fetch("/api/enhanced/globaldepots/run", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ all: true })
+      });
+      const data = await resp.json();
+      if (!data.ok) { showToast("Sweep failed: " + (data.error || "Unknown"), true); return; }
+      const prefix = data.dryRun ? "[DryRun] " : "";
+      showToast(prefix + "Swept " + (data.rulesEvaluated || 0) + " rule(s): " + (data.dispatchedRoutes || 0) + " route(s), " + (data.dispatchedItems || 0).toLocaleString() + " items.");
+      loadGlobalDepotsTab();
+      fetchEnhancedStatus(false);
+    } catch (e) {
+      showToast("Sweep error: " + e.message, true);
+    }
+  });
+  $("btn-gd-preview")?.addEventListener("click", previewGlobalDepotDraft);
+  $("btn-gd-run-editor")?.addEventListener("click", runGlobalDepotOneOffFromEditor);
+  $("btn-gd-save")?.addEventListener("click", saveGlobalDepotDraft);
+  $("btn-gd-cancel")?.addEventListener("click", () => $("gd-rule-editor").classList.add("hidden"));
+  $("gd-f-scope")?.addEventListener("change", syncGdScopeVisibility);
+  $("gd-f-item-search")?.addEventListener("input", renderGdMaterialPickers);
+  $("gd-f-excl-search")?.addEventListener("input", renderGdMaterialPickers);
+  $("gd-f-sector-add")?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    if (v && !gdDraftSectorGuids.includes(v)) gdDraftSectorGuids.push(v);
+    e.target.value = "";
+    renderGdSourcePills();
+  });
+  $("gd-f-station-add")?.addEventListener("change", (e) => {
+    const v = e.target.value;
+    if (v && !gdDraftStationGuids.includes(v)) gdDraftStationGuids.push(v);
+    e.target.value = "";
+    renderGdSourcePills();
+  });
+  document.querySelectorAll("#gd-f-groups [data-gd-group]").forEach((b) => {
+    b.addEventListener("click", () => b.classList.toggle("active"));
+  });
+  ["chk-gd-enabled", "chk-gd-dryrun", "chk-gd-discord", "chk-gd-verbose", "num-gd-reserve"].forEach((id) => {
+    $(id)?.addEventListener("change", () => saveGlobalDepotsConfig());
+  });
+  $("chk-discord-globaldepots")?.addEventListener("change", (e) => {
+    const v = !!e.target.checked;
+    if ($("chk-gd-discord")) $("chk-gd-discord").checked = v;
+    saveGlobalDepotsConfig({ discordAlert: v });
   });
 
   // Boot

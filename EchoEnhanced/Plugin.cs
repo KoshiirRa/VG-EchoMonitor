@@ -9,6 +9,7 @@ using EchoEnhanced.AutoFavorite;
 using EchoEnhanced.AutoSell;
 using EchoEnhanced.CrossSystemAutopilot;
 using EchoEnhanced.DroneLoadouts;
+using EchoEnhanced.GlobalDepots;
 using EchoEnhanced.NaturalLanguage;
 using EchoEnhanced.Patches;
 using HarmonyLib;
@@ -32,6 +33,7 @@ namespace EchoEnhanced
         private CrossSystemPoiFinder _crossSystemFinder;
         private DroneLoadoutEngine _droneLoadouts;
         private DroneLoadoutOverlay _droneOverlay;
+        private GlobalDepotsEngine _globalDepots;
         private DirectLlmClient _directLlm;
         private NaturalLanguageRuleEngine _nlRules;
         private GamePlayer _lastScannedPlayer;
@@ -55,6 +57,7 @@ namespace EchoEnhanced
             _crossSystemFinder = new CrossSystemPoiFinder(_config, Config);
             _droneLoadouts = new DroneLoadoutEngine(_config, Paths.ConfigPath);
             _droneOverlay = new DroneLoadoutOverlay(_droneLoadouts, _config);
+            _globalDepots = new GlobalDepotsEngine(_config, Paths.ConfigPath);
             _directLlm = new DirectLlmClient(Paths.ConfigPath);
             _nlRules = new NaturalLanguageRuleEngine(_directLlm, _autoFavorite, _autoSell, _autoBuy);
 
@@ -90,6 +93,7 @@ namespace EchoEnhanced
                     { "aspectExtraction", _aspects.GetStatusObject() },
                     { "crossSystem", _crossSystemFinder.GetStatusObject() },
                     { "droneLoadouts", _droneLoadouts.GetStatusObject() },
+                    { "globalDepots", _globalDepots.GetStatusObject() },
                     { "aiSearch", _nlRules.GetStatusObject() }
                 }.ToString();
             });
@@ -321,6 +325,27 @@ namespace EchoEnhanced
             EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/nl/rule/cancel",
                 body => _nlRules.CancelDraftJson(body));
 
+            EchoMonitor.Plugin.RegisterExtensionRoute("GET", "/api/enhanced/globaldepots/rules",
+                _ => _globalDepots.GetRulesJson());
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/globaldepots/rules",
+                body => _globalDepots.SaveRulesJson(body));
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/globaldepots/config",
+                body => _globalDepots.UpdateConfigJson(body));
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("GET", "/api/enhanced/globaldepots/catalog",
+                _ => EchoMonitor.Plugin.RunOnMainThread(() => _globalDepots.GetCatalogJson(), 5000));
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/globaldepots/preview",
+                body => EchoMonitor.Plugin.RunOnMainThread(() => _globalDepots.PreviewRuleJson(body), 10000));
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("POST", "/api/enhanced/globaldepots/run",
+                body => EchoMonitor.Plugin.RunOnMainThread(() => _globalDepots.RunJson(body), 10000));
+
+            EchoMonitor.Plugin.RegisterExtensionRoute("GET", "/api/enhanced/globaldepots/log",
+                _ => _globalDepots.GetLogJson());
+
             Log.LogInfo("[EchoEnhanced] Registered /api/enhanced/* routes with EchoMonitor HTTP server.");
         }
 
@@ -370,6 +395,7 @@ namespace EchoEnhanced
 
                 _autoSell?.ProcessPendingQueue();
                 _aspects?.Tick(UnityEngine.Time.unscaledDeltaTime);
+                _globalDepots?.Tick();
 
                 // Automatically run Auto-Sell and Auto-Buy when docking at a SpaceStation with a store
                 var dockedShopStation = AutoSellEngine.GetDockedShopStation();
@@ -463,6 +489,13 @@ namespace EchoEnhanced
                 EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/drones/apply");
                 EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/drones/capture");
                 EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/drones/delete");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("GET", "/api/enhanced/globaldepots/rules");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/globaldepots/rules");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/globaldepots/config");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("GET", "/api/enhanced/globaldepots/catalog");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/globaldepots/preview");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("POST", "/api/enhanced/globaldepots/run");
+                EchoMonitor.Plugin.UnregisterExtensionRoute("GET", "/api/enhanced/globaldepots/log");
                 _harmony?.UnpatchSelf();
             }
             catch { }
