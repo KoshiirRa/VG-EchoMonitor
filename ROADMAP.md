@@ -44,3 +44,14 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ### Milestone 12 (Planned — EchoMonitor) ⏳ — Mission Log Completion Rewards
 - Display the rewards received for completing each mission in the Running Mission Log (suggested by Clash_Gamez).
+
+---
+
+### Milestone 20 (Planned — FleetSkills) ⏳ — Dual Fleet Progression Trees (Empire Doctrine & Wing Commander)
+- Full retool of `mods/FleetSkills/` into two complementary, non-competing fleet progression trees (spec: `docs/superpowers/specs/2026-12-08-fleet-skills-retool-design.md`), delivered in two phases:
+- **Phase 1 — Empire Doctrine (`EmpireWindow` Tab)**:
+  - Powered by **Empire Level (1–20)** at **2 Doctrine Points per level (40 total)** with credit-based respec, points-in-branch tier gating (0 / 5 / 10 / 15 pts), and vanilla-like balance across three branches (**Bastion** for siege defense & station hulls, **Armada** for fleet slots/budget/shipyard discounts/replacements, and **Admiralty** for offensive projection, logistics, and Ship Captain academy).
+- **Phase 2 — Wing Commander (`CaptainSkillTree` Tree)**:
+  - Native Commander skill tree auto-unlocking at Level 10 with Personal Fleet, earning Mastery XP from active Personal Fleet wingmen and carrier-deployed Hangar Bay fighters (`isCarrierFighter = true`).
+  - 11 focused nodes covering personal fleet budget/ships, wingman & hangar fighter combat/defense/warp/logistics, flagship aura synergy, Ship Captain XP, boarding reinforcements, and **Keystone: Commander's Oversight** (inheriting 50% of the Commander's Mining & Salvaging tree stat boosts and special procs on wingmen and hangar fighters lacking a matching Ship Captain).
+- **Save Safety & Config**: Namespaced inline JSON keys (`fleetSkillsDoctrine` / `fleetSkillsWingCommander`) ignored safely by vanilla if uninstalled, soft-cap grandfathering on respec, and BepInEx config for feature toggles, global scale multiplier, and respec cost.
