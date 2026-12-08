@@ -193,9 +193,10 @@ namespace EchoMonitor
                     else if (job is RefineryJob rj)
                     {
                         bool waiting = rj.stalled || rj.isAwaitingSupplies;
-                        double rem = waiting || rj.refineTime <= 0f
+                        float effectiveTime = rj.effectiveRefineTime;
+                        double rem = waiting || effectiveTime <= 0f
                             ? -1.0
-                            : Math.Round(Math.Max(0.0, (1f - rj.jobProgress) * rj.refineTime), 1);
+                            : Math.Round(Math.Max(0.0, (1f - rj.jobProgress) * effectiveTime), 1);
                         list.Add(new OutpostJobInfo
                         {
                             JobType = "Refinery",
