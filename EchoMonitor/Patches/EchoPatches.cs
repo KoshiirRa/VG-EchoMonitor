@@ -232,6 +232,10 @@ namespace EchoMonitor.Patches
                     }
                 }
 
+                var rewards = string.Equals(evt, "Completed", StringComparison.Ordinal)
+                    ? BuildMissionRewards(mission)
+                    : new List<MissionRewardEntry>();
+
                 OnMissionEvent.Invoke(new MissionLogEntry
                 {
                     Timestamp = DateTime.UtcNow.ToString("o"),
@@ -244,10 +248,66 @@ namespace EchoMonitor.Patches
                     MissionPoiName = missionPoiName,
                     SystemName = systemName,
                     SectorName = sectorName,
-                    BoardMissions = boardMissions
+                    BoardMissions = boardMissions,
+                    Rewards = rewards
                 });
             }
             catch { }
+        }
+
+        private static List<MissionRewardEntry> BuildMissionRewards(Mission mission)
+        {
+            var list = new List<MissionRewardEntry>();
+            if (mission?.rewards == null || mission.rewards.Count == 0) return list;
+
+            for (int i = 0; i < mission.rewards.Count; i++)
+            {
+                var r = mission.rewards[i];
+                if (r == null || r.hidden) continue;
+                try
+                {
+                    string typeName = r.GetType().Name;
+                    string text = string.Empty;
+                    string rarity = string.Empty;
+
+                    if (r is Source.MissionSystem.Rewards.Item itemReward && itemReward.item != null)
+                    {
+                        string itemName = ResolveItemName(itemReward.item);
+                        text = itemReward.amount > 1 ? $"{itemName} x{itemReward.amount}" : itemName;
+                        rarity = itemReward.item.rarity.ToString();
+                    }
+                    else if (r is Source.MissionSystem.Rewards.Reputation repReward)
+                    {
+                        var fac = repReward.faction ?? mission.sourceFaction;
+                        string facName = TranslateIfNeeded(fac?.name);
+                        string sign = repReward.amount >= 0 ? "+" : string.Empty;
+                        text = !string.IsNullOrEmpty(facName)
+                            ? $"{sign}{repReward.amount} {facName} Rep"
+                            : TranslateIfNeeded(r.rewardText);
+                    }
+                    else if (r is Source.MissionSystem.Rewards.Ship shipReward && shipReward.ship != null)
+                    {
+                        text = TranslateIfNeeded(shipReward.ship.displayName);
+                    }
+                    else
+                    {
+                        text = TranslateIfNeeded(r.rewardText);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        list.Add(new MissionRewardEntry
+                        {
+                            Type = typeName,
+                            Text = text.Trim(),
+                            Rarity = rarity
+                        });
+                    }
+                }
+                catch { }
+            }
+
+            return list;
         }
 
         private static MissionBoardEntry BuildBoardEntry(Mission m, bool isUmbral)

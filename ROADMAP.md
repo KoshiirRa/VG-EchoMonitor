@@ -15,10 +15,13 @@ Planned features and milestone history for **VG-Modpack** — spanning the in-ga
 - **Milestone 8 (Complete — v0.5)** ✅ Outpost Job Status — Real-time outpost operational state (`Working`, `Idle`, `Upgrading`, `MissingMaterials`, `StorageFull`, `Unset`, `Raided`) and active job tracking (Production, Forge, Refinery, Construction, Upgrade) with progress bars, remaining counts, ETAs, and stalled/paused/awaiting-supplies indicators in the **Empire & Refining** Web UI tab and `/empire` Discord command.
 - **Milestone 9 (Complete — v0.5)** ✅ Auto-Sell & Auto-Buy Engines (`EchoEnhanced`) — Rule-based automatic selling of non-favourited equipment (protecting favourites, mission items, and Auto-Favorite matches; includes **Data Fragments** preset and `Ctrl+F10` scan) and automatic store purchasing of unknown blueprints, **Officer Upgrade Items (Usable)**, and qualifying gear (enforcing credit reserve, rep, and level; `Ctrl+F11` scan), with Web UI sub-tabs, visual Rule Editor, and batched Discord SSE alerts.
 - **Milestone 10 (Complete — v0.6)** ✅ Auto-Extract Aspects (`EchoEnhanced`) — Web UI **Aspects** tab lists every aspect ECHO has seen drop with current vs. desired quantities; while the autopilot runs, ECHO periodically flies to the nearest Salvage Workshop and extracts aspects from non-favourited Armory gear (lowest item level first) to reach the targets, then resumes normal behaviour. Configurable interval, credit threshold, max item level, max rarity, only-below-player-level, per-visit cap, and max jumps; ships disabled with Dry Run on.
+- **Milestone 12 (Complete)** ✅ Mission Log Completion Rewards (`EchoMonitor`) — Captures non-hidden `MissionReward` payloads (Credits, Experience, localized Faction Reputation, rarity-colored Items, Workshop Credits, Skillpoints, Officers, Ships) on mission completion, persists them in the session mission log JSON, and renders color-coded reward pills inline in the Running Mission Log Web UI (suggested by Clash_Gamez).
 - **Milestone 13 (Complete — v0.6)** ✅ Workshop Credit Tracking (`EchoMonitor` & `EchoMonitorBot`) — Tracks Workshop Credit balance and session deltas in EchoMonitor telemetry, history, and the Web UI HUD Credits KPI card, and includes Workshop Credit balance and session deltas in EchoMonitorBot Session Digest and `/status` Discord embeds.
 - **Milestone 14 (Complete — v0.6)** ✅ Dedicated Discord Bot Settings Tab in Web UI (`EchoMonitor` & `EchoMonitorBot`) — Moved Discord Item Alerts out of the Enhanced tab into a dedicated **Discord Bot** tab in the EchoMonitor Web UI configuring all item-detection, game/empire alert, session digest, siege `@mention`, and bot lifecycle settings with live SSE sync to `EchoMonitorBot`.
 - **Milestone 15 (Complete — v0.6)** ✅ Cross-System Autopilot (`EchoEnhanced` & `EchoMonitor`) — Breadth-first cross-system POI fallback for Mining, Salvage, and Combat when the current system has no suitable POIs (and ECHO's `No Travel` toggle is off), with configurable max jumps, per-activity toggles, same-sector/discovered-only/skip-hostile safety filters, system level bounds, and a live **Cross-System** sub-tab in the EchoMonitor Web UI.
 - **Milestone 16 (Complete — v0.6)** ✅ Artificial "Global Depots" (`EchoEnhanced`, `EchoMonitor` & `EchoMonitorBot`) — Automated galaxy-wide resource consolidation via scheduled and on-demand self-cleaning one-off `CargoRoute`s, per-rule source scopes (`OutsideDestinationNetwork` default, `NpcStationsOnly`, `SpecificSources`, `AllUsableStations` respecting vanilla outpost keep-rules), full vanilla `MaterialSelection`, batch/fee/credit-reserve/destination-fill safeguards with in-flight cargo accounting, a live **Global Depots** Web UI sub-tab with preview and quick one-off sweep, and batched `EchoMonitorBot` Discord alerts.
+- **Milestone 17 (Complete)** ✅ Custom Outpost Framework & Depot Outpost (`CustomOutposts` & `EchoMonitor`) — Standalone BepInEx 5 + Harmony mod (`mods/CustomOutposts/`) with an extensible `CustomOutpostRegistry` framework (high `PlayerStationType` IDs + vanilla-safe `ConstructionYard` JSON save fallback) and the **Depot Outpost** (`"depot"`, T1–T5 storage `500k–3M m³`, T4/T5 neighbor-sector reach & transitive supply-network bridging, native build/station/Empire UI integration, and **EchoMonitor** depot & storage tracking).
+- **Milestone 19 (Complete)** ✅ Empire & Refining UI Filtering & Collapsible Refining Queues (`EchoMonitor`) — Added Sector, System, Outpost Type, and text search filtering plus per-outpost and bulk collapsible refining queues (with collapsed progress/ETA/stalled summary and `localStorage` persistence) on the **Empire & Refining** Web UI tab (suggested by Jacob Evans).
 - **FleetSkills v1 (Complete)** ✅ Fleet Mining Skill Inheritance (`mods/FleetSkills/`) — Extends Commander **Mining** skill tree stat boosts, passive mastery bonuses, and behavioral skills (*Core Bleed*, *Yield Stacks / Resonance Yield*, *Combat Share*) to non-flagship player fleet ships, with BepInEx config toggles (`EnableMiningTree`, `IncludeMiningMastery`, `IncludeMiningBehaviors`, `DebugLogging`). *(Full dual-tree retool tracked in Milestone 20 below.)*
 - **Milestone 21 (Complete)** ✅ Officer Academy Outpost (`CustomOutposts` & `EchoMonitor`) — Second custom outpost type (`PlayerStationType` 101, `"academy"`) with T1–T5 Officer Roster (`+25..+150`) & Ship Captain (`+1..+6`) cap expansion (max 1/sector, default 3 empire-wide), manual passive bench training slots (`2..12`) with autopilot-free XP and credit-reserve tuition guard, periodic Officer Headhunting with T2+ Profession Focus & Scout Now cooldown, empire-wide Ship Captain promotion discount (`10%..50%`), timed Officer Skill Retraining (T2+) & fresh-roll Ship Captain Tree Retraining with `Regular`/`Drones` variant choice (T3+), T4/T5 reserve Ship Captain Implant Upgrades preserving existing `captainNodes`, native 4-subtab `StationOptionsWindow` UI, and read-only **EchoMonitor** Empire & Refining Web UI visibility.
 
@@ -44,32 +47,10 @@ Planned features and milestone history for **VG-Modpack** — spanning the in-ga
 
 ---
 
-### Milestone 12 (Planned — EchoMonitor) ⏳ — Mission Log Completion Rewards
-- Display the rewards received for completing each mission in the Running Mission Log (suggested by Clash_Gamez).
-
----
-
-### Milestone 17 (Planned — CustomOutposts & EchoMonitor) ⏳ — Custom Outpost Framework & Depot Outpost
-- Standalone BepInEx 5 + Harmony mod (`mods/CustomOutposts/`) with an extensible `CustomOutpostRegistry` framework (non-colliding high `PlayerStationType` IDs + vanilla-safe JSON save persistence via `ConstructionYard` fallback and `"customOutpostType"` key so uninstalling never breaks saves).
-- **First Custom Outpost Type — Depot Outpost**:
-  - Functions as an additional active Supply Depot in `SupplyNetwork` alongside conquered `ConquestStation` depots, using nearest-first export/pull routing with automatic spillover.
-  - Configurable T1–T5 progression: storage `500k / 1M / 1.5M / 2M / 3M m³`; sector reach `home sector` (T1–T3), `+1 neighbor sector hop` (T4), `+2 neighbor sector hops` (T5).
-  - At T4/T5, serves outposts in neighboring sectors directly and **transitively bridges** with other depots across overlapping relays into a shared regional/galaxy-wide supply network.
-  - Standard outpost build/upgrade costs & durations (`Signature Part: Bulkhead`), counts toward the 2-outpost-per-system cap, max 1 Depot Outpost per system; stays active at current tier while upgrading, pauses if raided or toggled off, and redirects incoming convoys if lost/dismantled.
-- **UI & Ecosystem Integration**: Native `PlayerStationBuildPopup` card + tier previews, Station Window capacity/connected-sector readout, Empire Outposts & **Empire Depots** tabs, Galaxy Map Supply Depots highlight overlay, and **EchoMonitor** Empire & Refining Web UI visibility.
-
----
-
 ### Milestone 18 (Planned — Standalone Mod) ⏳ — Large Microcell Swarm Launcher
 - Standalone BepInEx 5 + Harmony mod adding a **Size 3 (Large) Microcell Swarm Launcher** to complete the weapon line (vanilla only has Size 1 and Size 2; the Size 3 **Plasma Battery** is a twin-barrel Plasma Repeater rather than a missile swarm pod).
 - **Visuals & Mechanics**: Clones and scales up the 5-barrel missile pod turret (`MediumMicrocellMissileTurret`) firing homing **Microcell Missiles** using **Plasma Microcell** ammo, with Size 3 scaling for salvo count (`burstAmount` > 20), magazine size (> 100), range, and reload/cooldown balance.
 - **Acquisition & Save Safety**: Includes a matching crafting blueprint/recipe, shop/loot table integration, and safe fallback/serialization handling so removing the mod won't break existing saves.
-
----
-
-### Milestone 19 (Planned — EchoMonitor) ⏳ — Empire & Refining UI Filtering & Collapsible Refining Queues
-- Add region/sector and star system filtering on the **Empire & Refining** Web UI tab to quickly find outposts in a specific region or system (suggested by Jacob Evans).
-- Allow refining queues on the **Empire & Refining** tab to be collapsed/expanded to save on scrolling (suggested by Jacob Evans).
 
 ---
 

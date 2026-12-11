@@ -357,6 +357,13 @@ namespace EchoMonitor
         public List<string> Tags { get; set; } = new List<string>();
     }
 
+    public sealed class MissionRewardEntry
+    {
+        public string Type { get; set; } = string.Empty;
+        public string Text { get; set; } = string.Empty;
+        public string Rarity { get; set; } = string.Empty;
+    }
+
     public sealed class MissionLogEntry
     {
         public string Timestamp { get; set; } = string.Empty;
@@ -370,6 +377,7 @@ namespace EchoMonitor
         public string SystemName { get; set; } = string.Empty;
         public string SectorName { get; set; } = string.Empty;
         public List<MissionBoardEntry> BoardMissions { get; set; } = new List<MissionBoardEntry>();
+        public List<MissionRewardEntry> Rewards { get; set; } = new List<MissionRewardEntry>();
     }
 
     public sealed class OutpostStorageInfo

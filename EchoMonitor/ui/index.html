@@ -1456,6 +1456,20 @@
         <span>Outpost Storage</span>
         <span id="empire-outposts-badge" class="mono neu"></span>
       </div>
+      <div id="empire-outpost-filters" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px">
+        <select id="empire-filter-sector" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:6px;font-size:12px">
+          <option value="">All Sectors</option>
+        </select>
+        <select id="empire-filter-system" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:6px;font-size:12px">
+          <option value="">All Systems</option>
+        </select>
+        <select id="empire-filter-type" style="background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:6px;font-size:12px">
+          <option value="">All Types</option>
+        </select>
+        <input id="empire-filter-search" type="text" placeholder="Filter outpost / job..." style="flex:1;min-width:150px;background:var(--bg-card);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:6px;font-size:12px" />
+        <button id="empire-toggle-refining-btn" type="button" class="btn-secondary" style="padding:6px 10px;font-size:12px;display:none">Collapse Refining</button>
+        <button id="empire-filter-clear" type="button" class="btn-secondary" style="padding:6px 10px;font-size:12px;display:none">Clear Filters</button>
+      </div>
       <div id="empire-outposts-container"></div>
 
       <div class="section-heading">
@@ -2873,7 +2887,129 @@
   }
   window.relieveOutpost = relieveOutpost;
 
+  let lastEmpireData = null;
+  const empireFilterState = {
+    sector: localStorage.getItem("em_emp_filter_sector") || "",
+    system: localStorage.getItem("em_emp_filter_system") || "",
+    type: localStorage.getItem("em_emp_filter_type") || "",
+    search: localStorage.getItem("em_emp_filter_search") || ""
+  };
+  let collapsedRefiningQueues = new Set();
+  try {
+    const savedCollapsed = JSON.parse(localStorage.getItem("em_collapsed_refining") || "[]");
+    if (Array.isArray(savedCollapsed)) collapsedRefiningQueues = new Set(savedCollapsed.map(String));
+  } catch (_) {}
+
+  function saveCollapsedRefiningQueues() {
+    try {
+      localStorage.setItem("em_collapsed_refining", JSON.stringify(Array.from(collapsedRefiningQueues)));
+    } catch (_) {}
+  }
+
+  function saveEmpireFilters() {
+    try {
+      localStorage.setItem("em_emp_filter_sector", empireFilterState.sector);
+      localStorage.setItem("em_emp_filter_system", empireFilterState.system);
+      localStorage.setItem("em_emp_filter_type", empireFilterState.type);
+      localStorage.setItem("em_emp_filter_search", empireFilterState.search);
+    } catch (_) {}
+  }
+
+  function syncSelectOptions(selectEl, values, selectedValue, allLabel) {
+    if (!selectEl) return selectedValue;
+    const sorted = Array.from(new Set(values.filter(Boolean))).sort((a, b) => a.localeCompare(b));
+    let html = '<option value="">' + esc(allLabel) + '</option>';
+    for (const v of sorted) {
+      html += '<option value="' + esc(v) + '">' + esc(v) + '</option>';
+    }
+    if (selectEl._lastOptionsHtml !== html) {
+      selectEl.innerHTML = html;
+      selectEl._lastOptionsHtml = html;
+    }
+    const valid = selectedValue && sorted.includes(selectedValue) ? selectedValue : "";
+    if (selectEl.value !== valid) selectEl.value = valid;
+    return valid;
+  }
+
+  function toggleRefiningQueue(guid) {
+    if (!guid) return;
+    if (collapsedRefiningQueues.has(guid)) collapsedRefiningQueues.delete(guid);
+    else collapsedRefiningQueues.add(guid);
+    saveCollapsedRefiningQueues();
+    if (lastEmpireData) renderEmpire(lastEmpireData);
+  }
+  window.toggleRefiningQueue = toggleRefiningQueue;
+
+  (function wireEmpireFilterControls() {
+    const secEl = $("empire-filter-sector");
+    const sysEl = $("empire-filter-system");
+    const typeEl = $("empire-filter-type");
+    const searchEl = $("empire-filter-search");
+    const clearBtn = $("empire-filter-clear");
+    const toggleRefBtn = $("empire-toggle-refining-btn");
+
+    if (searchEl) {
+      searchEl.value = empireFilterState.search;
+      searchEl.addEventListener("input", () => {
+        empireFilterState.search = searchEl.value || "";
+        saveEmpireFilters();
+        if (lastEmpireData) renderEmpire(lastEmpireData);
+      });
+    }
+    if (secEl) {
+      secEl.addEventListener("change", () => {
+        empireFilterState.sector = secEl.value || "";
+        // Reset system filter if switching sector
+        empireFilterState.system = "";
+        saveEmpireFilters();
+        if (lastEmpireData) renderEmpire(lastEmpireData);
+      });
+    }
+    if (sysEl) {
+      sysEl.addEventListener("change", () => {
+        empireFilterState.system = sysEl.value || "";
+        saveEmpireFilters();
+        if (lastEmpireData) renderEmpire(lastEmpireData);
+      });
+    }
+    if (typeEl) {
+      typeEl.addEventListener("change", () => {
+        empireFilterState.type = typeEl.value || "";
+        saveEmpireFilters();
+        if (lastEmpireData) renderEmpire(lastEmpireData);
+      });
+    }
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        empireFilterState.sector = "";
+        empireFilterState.system = "";
+        empireFilterState.type = "";
+        empireFilterState.search = "";
+        if (searchEl) searchEl.value = "";
+        saveEmpireFilters();
+        if (lastEmpireData) renderEmpire(lastEmpireData);
+      });
+    }
+    if (toggleRefBtn) {
+      toggleRefBtn.addEventListener("click", () => {
+        if (!lastEmpireData || !Array.isArray(lastEmpireData.outposts)) return;
+        const refGuids = lastEmpireData.outposts
+          .filter((o) => Array.isArray(o.jobs) && o.jobs.some((j) => j.jobType === "Refinery"))
+          .map((o) => String(o.stationGuid || o.name));
+        const allCollapsed = refGuids.length > 0 && refGuids.every((g) => collapsedRefiningQueues.has(g));
+        if (allCollapsed) {
+          refGuids.forEach((g) => collapsedRefiningQueues.delete(g));
+        } else {
+          refGuids.forEach((g) => collapsedRefiningQueues.add(g));
+        }
+        saveCollapsedRefiningQueues();
+        renderEmpire(lastEmpireData);
+      });
+    }
+  })();
+
   function renderEmpire(emp) {
+    lastEmpireData = emp;
     const countEl = $("count-empire");
     if (!emp) {
       if (countEl) countEl.textContent = "0";
@@ -2906,13 +3042,52 @@
           : '') +
       '</div>';
 
-    // 2. Outpost Storage & Job Status
-    const stalledCount = outposts.filter((o) => o.hasStalledJob || o.state === "MissingMaterials" || o.state === "StorageFull" || o.state === "Raided").length;
-    const idleCount = outposts.filter((o) => o.state === "Idle" || o.state === "Unset").length;
-    const badgeParts = [outposts.length + " outpost(s)"];
+    // 2. Outpost Storage & Job Status — sync filter dropdowns & filter outposts
+    empireFilterState.sector = syncSelectOptions($("empire-filter-sector"), outposts.map((o) => o.sectorName), empireFilterState.sector, "All Sectors");
+    const systemsPool = empireFilterState.sector
+      ? outposts.filter((o) => o.sectorName === empireFilterState.sector).map((o) => o.systemName)
+      : outposts.map((o) => o.systemName);
+    empireFilterState.system = syncSelectOptions($("empire-filter-system"), systemsPool, empireFilterState.system, "All Systems");
+    empireFilterState.type = syncSelectOptions($("empire-filter-type"), outposts.map((o) => o.stationType), empireFilterState.type, "All Types");
+
+    const q = (empireFilterState.search || "").trim().toLowerCase();
+    const hasFilter = Boolean(empireFilterState.sector || empireFilterState.system || empireFilterState.type || q);
+    const clearBtn = $("empire-filter-clear");
+    if (clearBtn) clearBtn.style.display = hasFilter ? "" : "none";
+
+    const refOutpostGuids = outposts
+      .filter((o) => Array.isArray(o.jobs) && o.jobs.some((j) => j.jobType === "Refinery"))
+      .map((o) => String(o.stationGuid || o.name));
+    const toggleRefBtn = $("empire-toggle-refining-btn");
+    if (toggleRefBtn) {
+      if (refOutpostGuids.length > 0) {
+        const allCollapsed = refOutpostGuids.every((g) => collapsedRefiningQueues.has(g));
+        toggleRefBtn.style.display = "";
+        toggleRefBtn.textContent = allCollapsed ? "Expand Refining (" + refOutpostGuids.length + ")" : "Collapse Refining (" + refOutpostGuids.length + ")";
+      } else {
+        toggleRefBtn.style.display = "none";
+      }
+    }
+
+    const filteredOutposts = outposts.filter((o) => {
+      if (empireFilterState.sector && o.sectorName !== empireFilterState.sector) return false;
+      if (empireFilterState.system && o.systemName !== empireFilterState.system) return false;
+      if (empireFilterState.type && o.stationType !== empireFilterState.type) return false;
+      if (q) {
+        const jobNames = Array.isArray(o.jobs) ? o.jobs.map((j) => j.name || j.jobType || "").join(" ") : "";
+        const hay = [o.name, o.sectorName, o.systemName, o.stationType, o.state, jobNames].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const stalledCount = filteredOutposts.filter((o) => o.hasStalledJob || o.state === "MissingMaterials" || o.state === "StorageFull" || o.state === "Raided").length;
+    const idleCount = filteredOutposts.filter((o) => o.state === "Idle" || o.state === "Unset").length;
+    const filteredFullCount = filteredOutposts.filter((o) => Number(o.fillPct || 0) >= 95).length;
+    const badgeParts = [hasFilter ? (filteredOutposts.length + " of " + outposts.length + " outpost(s)") : (outposts.length + " outpost(s)")];
     if (stalledCount > 0) badgeParts.push(stalledCount + " stalled");
     if (idleCount > 0) badgeParts.push(idleCount + " idle");
-    if (fullCount > 0) badgeParts.push(fullCount + " ≥ 95%");
+    if (filteredFullCount > 0) badgeParts.push(filteredFullCount + " ≥ 95%");
     $("empire-outposts-badge").textContent = badgeParts.join(" — ");
 
     function fmtJobEta(sec) {
@@ -2937,10 +3112,38 @@
       }
     }
 
+    function renderJobBar(jb) {
+      const jPct = Number(jb.progressPct || 0);
+      const isTrainee = jb.jobType === "Trainee";
+      const jColor = jb.stalled ? "#ef4444" : (jb.paused || jb.awaitingSupplies ? "#f59e0b" : (isTrainee && jPct < 100 ? "#38bdf8" : "#22c55e"));
+      const tags = [];
+      if (jb.repeat) tags.push("↻");
+      if (jb.stalled) tags.push('<span style="color:#f87171;font-weight:600">STALLED</span>');
+      else if (jb.paused) tags.push('<span style="color:#fbbf24">PAUSED</span>');
+      else if (jb.awaitingSupplies) tags.push('<span style="color:#fbbf24">AWAITING SUPPLIES</span>');
+      const qtyTxt = (jb.initialAmount > 1 || jb.remainingAmount > 1)
+        ? ' <span class="neu">(' + fmtNum(jb.remainingAmount) + '/' + fmtNum(jb.initialAmount) + ')</span>'
+        : '';
+      const etaTxt = fmtJobEta(jb.timeRemainingSec);
+      const wrapStyle = isTrainee ? 'margin-top:3px;margin-left:10px;opacity:0.92' : 'margin-top:5px';
+      const barHeight = isTrainee ? '3px' : '4px';
+      return '<div style="' + wrapStyle + '">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;font-size:' + (isTrainee ? '10.5px' : '11px') + '">' +
+          '<span>' + esc(jb.name || jb.jobType) + qtyTxt + (tags.length ? ' ' + tags.join(' ') : '') + '</span>' +
+          '<span class="mono neu">' + jPct.toFixed(0) + '%' + (etaTxt ? ' · ' + etaTxt : '') + '</span>' +
+        '</div>' +
+        '<div style="height:' + barHeight + ';background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;margin-top:2px">' +
+          '<div style="height:100%;width:' + Math.min(100, jPct).toFixed(1) + '%;background:' + jColor + '"></div>' +
+        '</div>' +
+      '</div>';
+    }
+
     if (!outposts.length) {
       $("empire-outposts-container").innerHTML = '<div class="empty-state">No player outposts owned.</div>';
+    } else if (!filteredOutposts.length) {
+      $("empire-outposts-container").innerHTML = '<div class="empty-state">No outposts match the current filters.</div>';
     } else {
-      const rows = outposts.map((o) => {
+      const rows = filteredOutposts.map((o) => {
         const pct = Number(o.fillPct || 0);
         const isFull = pct >= 95;
         const barColor = isFull ? "#ef4444" : (pct >= 80 ? "#f59e0b" : "#38bdf8");
@@ -2956,31 +3159,32 @@
         const jobs = Array.isArray(o.jobs) ? o.jobs : [];
         let jobsHtml = "";
         if (jobs.length > 0) {
-          jobsHtml = jobs.map((jb) => {
-            const jPct = Number(jb.progressPct || 0);
-            const isTrainee = jb.jobType === "Trainee";
-            const jColor = jb.stalled ? "#ef4444" : (jb.paused || jb.awaitingSupplies ? "#f59e0b" : (isTrainee && jPct < 100 ? "#38bdf8" : "#22c55e"));
-            const tags = [];
-            if (jb.repeat) tags.push("↻");
-            if (jb.stalled) tags.push('<span style="color:#f87171;font-weight:600">STALLED</span>');
-            else if (jb.paused) tags.push('<span style="color:#fbbf24">PAUSED</span>');
-            else if (jb.awaitingSupplies) tags.push('<span style="color:#fbbf24">AWAITING SUPPLIES</span>');
-            const qtyTxt = (jb.initialAmount > 1 || jb.remainingAmount > 1)
-              ? ' <span class="neu">(' + fmtNum(jb.remainingAmount) + '/' + fmtNum(jb.initialAmount) + ')</span>'
+          const refJobs = jobs.filter((jb) => jb.jobType === "Refinery");
+          const otherJobs = jobs.filter((jb) => jb.jobType !== "Refinery");
+          if (otherJobs.length > 0) {
+            jobsHtml += otherJobs.map(renderJobBar).join("");
+          }
+          if (refJobs.length > 0) {
+            const refKey = String(o.stationGuid || o.name);
+            const isCollapsed = collapsedRefiningQueues.has(refKey);
+            const anyStalled = refJobs.some((j) => j.stalled);
+            const anyPaused = refJobs.some((j) => j.paused || j.awaitingSupplies);
+            const activeJob = refJobs[0];
+            const activeEta = activeJob ? fmtJobEta(activeJob.timeRemainingSec) : "";
+            const activeSummary = activeJob
+              ? ' · ' + Number(activeJob.progressPct || 0).toFixed(0) + '%' + (activeEta ? ' · ' + activeEta : '')
               : '';
-            const etaTxt = fmtJobEta(jb.timeRemainingSec);
-            const wrapStyle = isTrainee ? 'margin-top:3px;margin-left:10px;opacity:0.92' : 'margin-top:5px';
-            const barHeight = isTrainee ? '3px' : '4px';
-            return '<div style="' + wrapStyle + '">' +
-              '<div style="display:flex;justify-content:space-between;gap:8px;font-size:' + (isTrainee ? '10.5px' : '11px') + '">' +
-                '<span>' + esc(jb.name || jb.jobType) + qtyTxt + (tags.length ? ' ' + tags.join(' ') : '') + '</span>' +
-                '<span class="mono neu">' + jPct.toFixed(0) + '%' + (etaTxt ? ' · ' + etaTxt : '') + '</span>' +
-              '</div>' +
-              '<div style="height:' + barHeight + ';background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;margin-top:2px">' +
-                '<div style="height:100%;width:' + Math.min(100, jPct).toFixed(1) + '%;background:' + jColor + '"></div>' +
-              '</div>' +
+            const statusFlag = anyStalled
+              ? ' <span style="color:#f87171;font-weight:600">STALLED</span>'
+              : (anyPaused ? ' <span style="color:#fbbf24">PAUSED</span>' : '');
+            const label = (isCollapsed ? "▶" : "▼") + " Refining Queue (" + refJobs.length + (refJobs.length === 1 ? " job" : " jobs") + (isCollapsed ? activeSummary : "") + ")";
+            jobsHtml += '<div style="margin-top:5px">' +
+              '<button type="button" class="btn-secondary" onclick="toggleRefiningQueue(\'' + esc(refKey) + '\')" style="padding:2px 7px;font-size:11px;display:inline-flex;align-items:center;gap:4px">' +
+                '<span>' + esc(label) + '</span>' + statusFlag +
+              '</button>' +
+              (isCollapsed ? '' : '<div style="margin-top:2px">' + refJobs.map(renderJobBar).join("") + '</div>') +
             '</div>';
-          }).join("");
+          }
         } else {
           const emptyMsg = stLabel === "Unset" ? "Recipe unset" : (stLabel === "Working" ? "Active (" + esc(o.stationType) + ")" : "No active jobs");
           jobsHtml = '<div class="neu" style="font-size:11px;margin-top:4px">' + emptyMsg + '</div>';
@@ -3760,6 +3964,33 @@
         ? ' <button type="button" class="btn-secondary mission-board-toggle" data-key="' + esc(rowKey) + '" style="padding:1px 6px;font-size:11px;margin-left:6px">' + (isOpen ? "▼" : "▶") + " Board (" + board.length + ")</button>"
         : "";
 
+      const rewards = Array.isArray(m.rewards) ? m.rewards : [];
+      let detailsHtml = "";
+      if (rewards.length > 0) {
+        const rewardPills = rewards.map((rw) => {
+          const t = (rw.type || "").toLowerCase();
+          if (t === "item" && rw.rarity) {
+            const rk = String(rw.rarity).toLowerCase().replace(/[\s_-]+/g, "");
+            const known = ["standard", "enhanced", "highgrade", "exotic", "legendary", "common", "uncommon", "rare", "epic"];
+            const rCls = known.includes(rk) ? "rarity-" + rk : "rarity-standard";
+            return '<span class="rarity ' + rCls + '" style="font-size:11px;padding:1px 6px">' + formatRichText(rw.text || "") + "</span>";
+          }
+          let pillStyle = "background:rgba(148,163,184,0.14);color:#cbd5e1;border:1px solid rgba(148,163,184,0.28)";
+          if (t === "credits") pillStyle = "background:rgba(245,158,11,0.16);color:#fbbf24;border:1px solid rgba(245,158,11,0.35)";
+          else if (t === "experience") pillStyle = "background:rgba(56,189,248,0.16);color:#38bdf8;border:1px solid rgba(56,189,248,0.35)";
+          else if (t === "reputation") pillStyle = "background:rgba(34,197,94,0.16);color:#4ade80;border:1px solid rgba(34,197,94,0.35)";
+          else if (t === "workshopcredit") pillStyle = "background:rgba(168,85,247,0.18);color:#c084fc;border:1px solid rgba(168,85,247,0.35)";
+          else if (t === "skillpoint" || t === "skilltree" || t === "officer" || t === "ship") pillStyle = "background:rgba(236,72,153,0.16);color:#f472b6;border:1px solid rgba(236,72,153,0.35)";
+          return '<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:500;' + pillStyle + '">' + formatRichText(rw.text || "") + "</span>";
+        }).join("");
+        detailsHtml = '<div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center">' + rewardPills + "</div>";
+      }
+      if (m.reason) {
+        detailsHtml += (detailsHtml ? '<div class="neu" style="font-size:11px;margin-top:3px">' : '<span class="neu">') +
+          formatRichText(m.reason) + (detailsHtml ? "</div>" : "</span>");
+      }
+      if (!detailsHtml) detailsHtml = '<span class="neu">--</span>';
+
       let html = "<tr>" +
         '<td class="mono">' + esc(fmtTime(m.timestamp)) + "</td>" +
         '<td><span class="pill ' + evCls + '">' + esc(ev) + "</span></td>" +
@@ -3767,7 +3998,7 @@
           (m.isStory ? ' <span class="badge-unlocked">STORY</span>' : "") + boardBtn + "</td>" +
         '<td class="mono">' + esc(m.gameplayType || "--") + "</td>" +
         "<td>" + locHtml + "</td>" +
-        '<td class="neu">' + (m.reason ? formatRichText(m.reason) : "--") + "</td>" +
+        "<td>" + detailsHtml + "</td>" +
       "</tr>";
 
       if (board.length > 0) {
@@ -3789,7 +4020,7 @@
 
     $("missions-container").innerHTML =
       '<div class="table-wrap"><table><thead><tr>' +
-      "<th>Time</th><th>Event</th><th>Mission</th><th>Type</th><th>Location</th><th>Reason</th>" +
+      "<th>Time</th><th>Event</th><th>Mission</th><th>Type</th><th>Location</th><th>Rewards / Reason</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table></div>";
 
     $("missions-container").querySelectorAll(".mission-board-toggle").forEach((btn) => {

@@ -997,6 +997,23 @@ namespace EchoMonitor
                 }
                 sb.Append(']');
             }
+            if (e.Rewards != null && e.Rewards.Count > 0)
+            {
+                sb.Append(",\"rewards\":[");
+                for (int i = 0; i < e.Rewards.Count; i++)
+                {
+                    if (i > 0) sb.Append(',');
+                    var rw = e.Rewards[i];
+                    sb.Append("{\"type\":"); AppendString(sb, rw.Type);
+                    sb.Append(",\"text\":"); AppendString(sb, rw.Text);
+                    if (!string.IsNullOrEmpty(rw.Rarity))
+                    {
+                        sb.Append(",\"rarity\":"); AppendString(sb, rw.Rarity);
+                    }
+                    sb.Append('}');
+                }
+                sb.Append(']');
+            }
             sb.Append('}');
         }
 
@@ -1036,6 +1053,21 @@ namespace EchoMonitor
                             }
                         }
                         entry.BoardMissions.Add(bm);
+                    }
+                }
+            }
+            if (root.TryGetValue("rewards", out var rwObj) && rwObj is List<object> rwList)
+            {
+                foreach (var item in rwList)
+                {
+                    if (item is Dictionary<string, object> d)
+                    {
+                        entry.Rewards.Add(new MissionRewardEntry
+                        {
+                            Type = GetString(d, "type", string.Empty),
+                            Text = GetString(d, "text", string.Empty),
+                            Rarity = GetString(d, "rarity", string.Empty)
+                        });
                     }
                 }
             }
