@@ -116,6 +116,7 @@ namespace EchoMonitor
             sb.Append(",\"elapsedHours\":"); AppendDouble(sb, s.ElapsedHours);
             sb.Append(",\"credits\":"); sb.Append(s.Credits.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"vanguardMarks\":"); sb.Append(s.VanguardMarks.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"workshopCredits\":"); sb.Append(s.WorkshopCredits.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"dogTagsByType\":"); AppendStringIntDict(sb, s.DogTagsByType);
             sb.Append(",\"reputation\":"); AppendStringIntDict(sb, s.Reputation);
             sb.Append(",\"commanderLevel\":"); sb.Append(s.CommanderLevel.ToString(CultureInfo.InvariantCulture));
@@ -169,6 +170,7 @@ namespace EchoMonitor
                 ElapsedHours = GetDouble(root, "elapsedHours"),
                 Credits = GetLong(root, "credits"),
                 VanguardMarks = GetLong(root, "vanguardMarks"),
+                WorkshopCredits = GetLong(root, "workshopCredits"),
                 DogTagsByType = GetStringIntDict(root, "dogTagsByType"),
                 Reputation = GetStringIntDict(root, "reputation"),
                 CommanderLevel = GetInt(root, "commanderLevel"),
@@ -240,6 +242,8 @@ namespace EchoMonitor
             sb.Append(",\"creditsDelta\":"); sb.Append(h.CreditsDelta.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"vanguardMarks\":"); sb.Append(h.VanguardMarks.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"marksDelta\":"); sb.Append(h.MarksDelta.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"workshopCredits\":"); sb.Append(h.WorkshopCredits.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"workshopCreditsDelta\":"); sb.Append(h.WorkshopCreditsDelta.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"dogTags\":"); sb.Append(h.DogTags.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"dogTagsDelta\":"); sb.Append(h.DogTagsDelta.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"dogTagsVmDelta\":"); sb.Append(h.DogTagsVmDelta.ToString(CultureInfo.InvariantCulture));
@@ -272,6 +276,8 @@ namespace EchoMonitor
                 CreditsDelta = GetLong(root, "creditsDelta"),
                 VanguardMarks = GetLong(root, "vanguardMarks"),
                 MarksDelta = GetLong(root, "marksDelta"),
+                WorkshopCredits = GetLong(root, "workshopCredits"),
+                WorkshopCreditsDelta = GetLong(root, "workshopCreditsDelta"),
                 DogTags = GetInt(root, "dogTags"),
                 DogTagsDelta = GetInt(root, "dogTagsDelta"),
                 DogTagsVmDelta = GetInt(root, "dogTagsVmDelta"),
@@ -312,6 +318,7 @@ namespace EchoMonitor
             var sb = new StringBuilder(4096);
             sb.Append('{');
             sb.Append("\"inGame\":"); AppendBool(sb, inGame);
+            if (Plugin.CurrentConfig != null) { sb.Append(",\"discordAlerts\":"); sb.Append(Plugin.CurrentConfig.GetDiscordAlertsJson()); }
             sb.Append(",\"timestamp\":"); AppendString(sb, DateTime.UtcNow.ToString("o"));
             sb.Append(",\"saveId\":"); AppendString(sb, saveId ?? string.Empty);
             sb.Append(",\"sessionStartedAt\":"); AppendString(sb, sessionStartedAt ?? string.Empty);
@@ -757,6 +764,7 @@ namespace EchoMonitor
             sb.Append(",\"elapsedHours\":"); AppendDouble(sb, s.ElapsedHours);
             sb.Append(",\"credits\":"); sb.Append(s.Credits.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"vanguardMarks\":"); sb.Append(s.VanguardMarks.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"workshopCredits\":"); sb.Append(s.WorkshopCredits.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"dogTags\":"); sb.Append(dogTags.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"dogTagsVm\":"); sb.Append(dogTagsVm.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"commanderLevel\":"); sb.Append(s.CommanderLevel.ToString(CultureInfo.InvariantCulture));
@@ -776,6 +784,7 @@ namespace EchoMonitor
             sb.Append(",\"credits\":"); sb.Append(d.Credits.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"creditsPerHour\":"); sb.Append(d.CreditsPerHour.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"vanguardMarks\":"); sb.Append(d.VanguardMarks.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"workshopCredits\":"); sb.Append(d.WorkshopCredits.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"dogTags\":"); sb.Append(d.DogTags.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"dogTagsVm\":"); sb.Append(d.DogTagsVm.ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"commanderLevel\":"); sb.Append(d.CommanderLevel.ToString(CultureInfo.InvariantCulture));
@@ -824,6 +833,7 @@ namespace EchoMonitor
                 sb.Append(",\"rarity\":"); AppendString(sb, m.Rarity);
                 sb.Append(",\"itemLevel\":"); sb.Append(m.ItemLevel.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"equipmentType\":"); AppendString(sb, m.EquipmentType);
+                sb.Append(",\"triggerSource\":"); AppendString(sb, m.TriggerSource ?? "loot");
                 sb.Append(",\"gained\":"); sb.Append(m.Gained.ToString(CultureInfo.InvariantCulture));
                 sb.Append(",\"substats\":"); AppendStringList(sb, m.Substats);
                 sb.Append(",\"aspects\":[");
