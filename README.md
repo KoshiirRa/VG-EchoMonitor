@@ -1,6 +1,6 @@
 # VG-Modpack
 
-**VG-Modpack** *(formerly VG-EchoMonitor)* is a suite of **Vanguard Galaxy** BepInEx 5 (Unity 6 Mono) mods and companion tools — including the **EchoMonitor** live telemetry dashboard & stuck-ECHO recovery mod, **EchoEnhanced** automation companion, **EchoMonitorBot** standalone C# Discord bot, and additional gameplay mods such as **FleetSkills**.
+**VG-Modpack** *(formerly VG-EchoMonitor)* is a suite of **Vanguard Galaxy** BepInEx 5 (Unity 6 Mono) mods and companion tools — including the **EchoMonitor** live telemetry dashboard & stuck-ECHO recovery mod, **EchoEnhanced** automation companion, **CustomOutposts** player outpost expansion (Depot Outpost & Officer Academy), **EchoMonitorBot** standalone C# Discord bot, and additional gameplay mods such as **FleetSkills**.
 
 Monitor your overnight ECHO autopilot sessions from desktop or mobile, get alerted if ECHO gets stuck or an Empire station is raided/under siege, and trigger safe recovery actions remotely.
 
@@ -10,16 +10,28 @@ Monitor your overnight ECHO autopilot sessions from desktop or mobile, get alert
 - **Embedded Web Dashboard (`http://127.0.0.1:8778`)**:
   - Single-file Vanguard Galaxy HUD-styled web UI (zero CDN dependencies, responsive desktop/mobile, SSE live updates with 2s polling fallback).
   - **ECHO Status Banner**: live ECHO active/manual state, translated system/POI/mission, Shield (blue) / Armor (orange) / Hull (red) bars, and quick recovery controls.
-  - **Session Progress KPIs**: Credits (+ Cr/hr), Vanguard Marks + Commendation Dog Tags VM value, Commander & Empire levels (`+X Lv`, `% to next`, cumulative `+XP` / `XP/hr`), and Guild Ranks (Patrol / Bounty / Industry).
-  - **Ship & Fleet**: Active fleet ships (flagship + wingmen) with stance/activity, Shield/Armor/Hull bars, per-ship Drone Bay & Hangar Bay status, Crew complement, and Assigned Officers (`+X` session level deltas).
+  - **Session Progress KPIs**: Credits (+ Cr/hr), Workshop Credits (+ session deltas), Vanguard Marks + Commendation Dog Tags VM value, Commander & Empire levels (`+X Lv`, `% to next`, cumulative `+XP` / `XP/hr`), and Guild Ranks (Patrol / Bounty / Industry).
+  - **Ship & Fleet**: Active fleet ships (flagship + wingmen) with stance/activity, Shield/Armor/Hull bars, per-ship Drone Bay & Hangar Bay status, Ship Captains & Acting Captains (with skill trees), Crew complement, and Assigned Officers (`+X` session level deltas).
+  - **Empire & Refining**: Real-time outpost storage & job status (Production, Forge, Refinery, Construction, Upgrade, Officer Academy trainees & Depot Outposts), **Sector / System / Outpost Type / text filtering**, **per-outpost & bulk collapsible refining queues**, depot raw/refined stock tracking, per-station inventory browser, and one-click storage relief.
   - **Loot & Modules**: Session module drops with exact in-game rarity colors (`Standard` / `Enhanced` / `HighGrade` / `Exotic` / `Legendary`), rolled substats, formatted aspects, locked crates, and captured ships.
-  - **Blueprints, Faction Rep, Mission Log & Session Timeline**: Ship blueprint completion progress bars, module blueprints, faction standing deltas, running mission log (`Accepted`/`Completed`/`Abandoned`/`Failed`), and historical snapshot charts.
+  - **Blueprints, Faction Rep, Mission Log & Session Timeline**: Ship blueprint completion progress bars, module blueprints, faction standing deltas, running mission log (`Accepted`/`Completed`/`Abandoned`/`Failed`) with **inline completion reward pills** (Credits, XP, localized Faction Rep, rarity-colored Items, Workshop Credits, Skillpoints, Officers, Ships), dedicated **Discord Bot** settings tab, and historical snapshot charts.
   - **Per-Save Persistent Sessions**: Auto-resumes across game restarts (`BepInEx/config/EchoMonitor/<saveId>/`).
 - **Stuck ECHO & Empire Raid Detection + Remote Recovery**:
   - Detects **Destroyed / Hostile Station** dock loops, **Emergency Warp Loops** (repeated emergency warps on the same mission/POI), and active **Empire Station Raids / Sieges**.
   - Main-thread-safe recovery actions: **Warp to Safe Station** (adjacent system), **Abandon Active Mission** (protects story quests), **Warp to Defend** (Empire raids), **Reset ECHO**, and **Pause/Resume ECHO**.
 - **Reverse-Proxy Ready**:
   - Strictly relative `./api/...` paths, SSE `Cache-Control: no-cache` & `X-Accel-Buffering: no`, and independent `RequireAuth` toggle for clean hosting behind **Pangolin**, **Tailscale**, or Nginx/Caddy.
+
+### `EchoEnhanced/` — BepInEx 5 Automation Companion (`netstandard2.1`)
+- **Fleet Drone Loadouts & Auto-Swapping**: Save and apply fleet-wide drone presets via in-game overlay (`Alt+D`), quick-apply hotkeys (`Alt+1`/`2`/`3`), and automatic mission-type drone swapping.
+- **Auto-Favorite, Auto-Sell & Auto-Buy**: Hot-reloading JSON rules with rarity, item level, category (including specific gatherables like Strange Dust), aspect, and Workshop reroll-aware substat matching; safe Auto-Sell protecting favorites/mission items; Auto-Buy for unknown blueprints, Officer Upgrade Items, and qualifying gear with credit-reserve & rep guards.
+- **Auto-Extract Aspects**: Periodically visits the nearest Salvage Workshop to extract target aspects from non-favorited Armory gear (lowest item level first).
+- **Cross-System Autopilot & Artificial Global Depots**: Breadth-first cross-system POI fallback for Mining, Salvage, and Combat; automated galaxy-wide resource consolidation via self-cleaning one-off `CargoRoute`s with in-flight cargo accounting and EchoMonitor Web UI controls.
+
+### `CustomOutposts/` — Custom Player Outpost Expansion (`netstandard2.1`)
+- **Extensible Vanilla-Safe Framework**: Registers custom player outposts with non-colliding `PlayerStationType` IDs and `ConstructionYard` JSON save fallback so uninstalling never breaks existing saves.
+- **Depot Outpost (`depot`, T1–T5)**: Acts as an active `SupplyNetwork` Depot (`500k–3M m³` storage) with nearest-first routing, spillover, T4/T5 neighbor-sector reach (`+1`/`+2` hops), and transitive supply-network bridging across overlapping relays.
+- **Officer Academy Outpost (`academy`, T1–T5)**: Expands Officer Roster (`+25..+150`) & Ship Captain (`+1..+6`) caps, adds passive bench training slots (`2..12`) with credit-reserve tuition guard, periodic Officer Headhunting (T2+ Profession Focus + Scout Now), empire-wide Ship Captain promotion discounts (`10%..50%`), timed Officer & Ship Captain tree retraining (`Regular`/`Drones`), T4/T5 reserve Captain Implant upgrades, native 4-subtab Station Window UI, and read-only **EchoMonitor** Empire & Refining visibility.
 
 ### `EchoMonitorBot/` — Standalone C# / .NET 8 Companion Discord Bot
 - Zero third-party NuGet dependencies (native `ClientWebSocket`, `HttpClient`, `System.Text.Json`), publishes as a self-contained single-file `win-x64` `EchoMonitorBot.exe`.
@@ -30,7 +42,7 @@ Monitor your overnight ECHO autopilot sessions from desktop or mobile, get alert
 ## Installation
 
 1. Install **BepInEx 5 (x64)** into your Vanguard Galaxy game folder.
-2. Build `EchoMonitor/EchoMonitor.csproj` (targeting `netstandard2.1`) and copy `EchoMonitor.dll` into `BepInEx/plugins/EchoMonitor/`.
+2. Download the desired DLLs from [Releases](../../releases) (or build from source) and copy `EchoMonitor.dll`, `EchoEnhanced.dll`, and/or `CustomOutposts.dll` into `BepInEx/plugins/`.
 3. Launch Vanguard Galaxy once to generate `BepInEx/config/EchoMonitor.cfg`.
 4. Open `http://127.0.0.1:8778/` in your browser.
 5. *(Optional)* See [`EchoMonitorBot/README.md`](EchoMonitorBot/README.md) to set up the Discord companion bot.
@@ -91,9 +103,13 @@ See [`EchoMonitorBot/README.md`](EchoMonitorBot/README.md) for all environment v
 ## Building from Source
 
 ```bash
-# Build the BepInEx 5 mod
-cd EchoMonitor
-dotnet build -c Release -p:GameManagedDir="/path/to/VanguardGalaxy_Data/Managed"
+# Build the BepInEx 5 mods
+dotnet build EchoMonitor/EchoMonitor.csproj -c Release -p:GameManagedDir="/path/to/VanguardGalaxy_Data/Managed"
+dotnet build EchoEnhanced/EchoEnhanced.csproj -c Release -p:GameManagedDir="/path/to/VanguardGalaxy_Data/Managed"
+dotnet build CustomOutposts/CustomOutposts.csproj -c Release -p:GameManagedDir="/path/to/VanguardGalaxy_Data/Managed"
+
+# Run CustomOutposts unit tests
+dotnet test CustomOutposts.Tests/CustomOutposts.Tests.csproj -c Release -p:GameManagedDir="/path/to/VanguardGalaxy_Data/Managed"
 
 # Publish the standalone Discord bot (Windows or Linux)
 cd ../EchoMonitorBot
