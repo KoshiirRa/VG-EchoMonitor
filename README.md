@@ -1,6 +1,6 @@
-# VG-EchoMonitor
+# VG-Modpack
 
-**VG-EchoMonitor** is an embedded live telemetry web dashboard, stuck-ECHO recovery tool, and optional C# Discord companion bot for **Vanguard Galaxy** (BepInEx 5, Unity 6 Mono).
+**VG-Modpack** *(formerly VG-EchoMonitor)* is a suite of **Vanguard Galaxy** BepInEx 5 (Unity 6 Mono) mods and companion tools — including the **EchoMonitor** live telemetry dashboard & stuck-ECHO recovery mod, **EchoEnhanced** automation companion, **EchoMonitorBot** standalone C# Discord bot, and additional gameplay mods such as **FleetSkills**.
 
 Monitor your overnight ECHO autopilot sessions from desktop or mobile, get alerted if ECHO gets stuck or an Empire station is raided/under siege, and trigger safe recovery actions remotely.
 
@@ -144,7 +144,7 @@ Proton shares the host network namespace, so a native Linux `EchoMonitorBot` con
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) for completed milestones and planned features for **EchoMonitor** and **EchoMonitorBot**.
+See [ROADMAP.md](ROADMAP.md) for completed milestones and planned features across **EchoMonitor**, **EchoEnhanced**, **EchoMonitorBot**, **FleetSkills**, and upcoming **VG-Modpack** mods.
 
 ## AI / LLM Disclosure
 
@@ -152,7 +152,7 @@ See [ROADMAP.md](ROADMAP.md) for completed milestones and planned features for *
 
 ## Disclaimer
 
-This is an unofficial community mod for **Vanguard Galaxy** and is not affiliated with or endorsed by **Bat Roost Games**.
+This is an unofficial community modpack for **Vanguard Galaxy** and is not affiliated with or endorsed by **Bat Roost Games**.
 
 ## License
 

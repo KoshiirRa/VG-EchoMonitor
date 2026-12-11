@@ -1,6 +1,6 @@
-# EchoMonitor, EchoEnhanced & EchoMonitorBot Roadmap
+# VG-Modpack Roadmap
 
-Planned features and milestone history spanning the in-game **EchoMonitor** BepInEx mod (`EchoMonitor/`), the **EchoEnhanced** automation companion (`EchoEnhanced/`), and the **EchoMonitorBot** Discord companion (`EchoMonitorBot/`).
+Planned features and milestone history for **VG-Modpack** — spanning the in-game **EchoMonitor** BepInEx mod (`EchoMonitor/`), the **EchoEnhanced** automation companion (`EchoEnhanced/`), the **EchoMonitorBot** Discord companion (`EchoMonitorBot/`), **FleetSkills** (`mods/FleetSkills/`), and upcoming standalone mods (**CustomOutposts**, **Large Microcell Swarm Launcher**).
 
 ---
 
@@ -19,6 +19,7 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 - **Milestone 14 (Complete — v0.6)** ✅ Dedicated Discord Bot Settings Tab in Web UI (`EchoMonitor` & `EchoMonitorBot`) — Moved Discord Item Alerts out of the Enhanced tab into a dedicated **Discord Bot** tab in the EchoMonitor Web UI configuring all item-detection, game/empire alert, session digest, siege `@mention`, and bot lifecycle settings with live SSE sync to `EchoMonitorBot`.
 - **Milestone 15 (Complete — v0.6)** ✅ Cross-System Autopilot (`EchoEnhanced` & `EchoMonitor`) — Breadth-first cross-system POI fallback for Mining, Salvage, and Combat when the current system has no suitable POIs (and ECHO's `No Travel` toggle is off), with configurable max jumps, per-activity toggles, same-sector/discovered-only/skip-hostile safety filters, system level bounds, and a live **Cross-System** sub-tab in the EchoMonitor Web UI.
 - **Milestone 16 (Complete — v0.6)** ✅ Artificial "Global Depots" (`EchoEnhanced`, `EchoMonitor` & `EchoMonitorBot`) — Automated galaxy-wide resource consolidation via scheduled and on-demand self-cleaning one-off `CargoRoute`s, per-rule source scopes (`OutsideDestinationNetwork` default, `NpcStationsOnly`, `SpecificSources`, `AllUsableStations` respecting vanilla outpost keep-rules), full vanilla `MaterialSelection`, batch/fee/credit-reserve/destination-fill safeguards with in-flight cargo accounting, a live **Global Depots** Web UI sub-tab with preview and quick one-off sweep, and batched `EchoMonitorBot` Discord alerts.
+- **FleetSkills v1 (Complete)** ✅ Fleet Mining Skill Inheritance (`mods/FleetSkills/`) — Extends Commander **Mining** skill tree stat boosts, passive mastery bonuses, and behavioral skills (*Core Bleed*, *Yield Stacks / Resonance Yield*, *Combat Share*) to non-flagship player fleet ships, with BepInEx config toggles (`EnableMiningTree`, `IncludeMiningMastery`, `IncludeMiningBehaviors`, `DebugLogging`). *(Full dual-tree retool tracked in Milestone 20 below.)*
 
 ---
 
@@ -47,6 +48,30 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
 
 ---
 
+### Milestone 17 (Planned — CustomOutposts & EchoMonitor) ⏳ — Custom Outpost Framework & Depot Outpost
+- Standalone BepInEx 5 + Harmony mod (`mods/CustomOutposts/`) with an extensible `CustomOutpostRegistry` framework (non-colliding high `PlayerStationType` IDs + vanilla-safe JSON save persistence via `ConstructionYard` fallback and `"customOutpostType"` key so uninstalling never breaks saves).
+- **First Custom Outpost Type — Depot Outpost**:
+  - Functions as an additional active Supply Depot in `SupplyNetwork` alongside conquered `ConquestStation` depots, using nearest-first export/pull routing with automatic spillover.
+  - Configurable T1–T5 progression: storage `500k / 1M / 1.5M / 2M / 3M m³`; sector reach `home sector` (T1–T3), `+1 neighbor sector hop` (T4), `+2 neighbor sector hops` (T5).
+  - At T4/T5, serves outposts in neighboring sectors directly and **transitively bridges** with other depots across overlapping relays into a shared regional/galaxy-wide supply network.
+  - Standard outpost build/upgrade costs & durations (`Signature Part: Bulkhead`), counts toward the 2-outpost-per-system cap, max 1 Depot Outpost per system; stays active at current tier while upgrading, pauses if raided or toggled off, and redirects incoming convoys if lost/dismantled.
+- **UI & Ecosystem Integration**: Native `PlayerStationBuildPopup` card + tier previews, Station Window capacity/connected-sector readout, Empire Outposts & **Empire Depots** tabs, Galaxy Map Supply Depots highlight overlay, and **EchoMonitor** Empire & Refining Web UI visibility.
+
+---
+
+### Milestone 18 (Planned — Standalone Mod) ⏳ — Large Microcell Swarm Launcher
+- Standalone BepInEx 5 + Harmony mod adding a **Size 3 (Large) Microcell Swarm Launcher** to complete the weapon line (vanilla only has Size 1 and Size 2; the Size 3 **Plasma Battery** is a twin-barrel Plasma Repeater rather than a missile swarm pod).
+- **Visuals & Mechanics**: Clones and scales up the 5-barrel missile pod turret (`MediumMicrocellMissileTurret`) firing homing **Microcell Missiles** using **Plasma Microcell** ammo, with Size 3 scaling for salvo count (`burstAmount` > 20), magazine size (> 100), range, and reload/cooldown balance.
+- **Acquisition & Save Safety**: Includes a matching crafting blueprint/recipe, shop/loot table integration, and safe fallback/serialization handling so removing the mod won't break existing saves.
+
+---
+
+### Milestone 19 (Planned — EchoMonitor) ⏳ — Empire & Refining UI Filtering & Collapsible Refining Queues
+- Add region/sector and star system filtering on the **Empire & Refining** Web UI tab to quickly find outposts in a specific region or system (suggested by Jacob Evans).
+- Allow refining queues on the **Empire & Refining** tab to be collapsed/expanded to save on scrolling (suggested by Jacob Evans).
+
+---
+
 ### Milestone 20 (Planned — FleetSkills) ⏳ — Dual Fleet Progression Trees (Empire Doctrine & Wing Commander)
 - Full retool of `mods/FleetSkills/` into two complementary, non-competing fleet progression trees (spec: `docs/superpowers/specs/2026-12-08-fleet-skills-retool-design.md`), delivered in two phases:
 - **Phase 1 — Empire Doctrine (`EmpireWindow` Tab)**:
@@ -55,3 +80,18 @@ Planned features and milestone history spanning the in-game **EchoMonitor** BepI
   - Native Commander skill tree auto-unlocking at Level 10 with Personal Fleet, earning Mastery XP from active Personal Fleet wingmen and carrier-deployed Hangar Bay fighters (`isCarrierFighter = true`).
   - 11 focused nodes covering personal fleet budget/ships, wingman & hangar fighter combat/defense/warp/logistics, flagship aura synergy, Ship Captain XP, boarding reinforcements, and **Keystone: Commander's Oversight** (inheriting 50% of the Commander's Mining & Salvaging tree stat boosts and special procs on wingmen and hangar fighters lacking a matching Ship Captain).
 - **Save Safety & Config**: Namespaced inline JSON keys (`fleetSkillsDoctrine` / `fleetSkillsWingCommander`) ignored safely by vanilla if uninstalled, soft-cap grandfathering on respec, and BepInEx config for feature toggles, global scale multiplier, and respec cost.
+
+---
+
+### Milestone 21 (Planned — CustomOutposts & EchoMonitor) ⏳ — Officer Academy Outpost
+- Second custom outpost type built on `mods/CustomOutposts/` (`CustomOutpostRegistry` + vanilla-safe JSON persistence), serving as the dedicated **Officer & Ship Captain** counterpart to the vanilla Recruitment outpost.
+- **Roster & Captain Cap Expansion**:
+  - Raises the hardcoded vanilla Officer Roster cap (`200`) and Ship Captain cap (`PersonalShips + 5`) per active Academy, scaling across T1–T5 with configurable empire-wide placement limits (e.g. max 1 per sector / empire cap or diminishing returns) so placement stays strategic.
+- **Passive Bench Training**:
+  - Unassigned officers and reserve Ship Captains placed in tier-scaled training slots earn passive XP over time (up to a configurable level cap relative to the Commander's level), keeping benched personnel progression-ready without stepping on `FleetSkills` active-duty XP bonuses.
+- **Officer Headhunting / Talent Pipeline**:
+  - Periodically scouts hireable officer candidates directly at the Academy, with T1–T5 improving rarity odds and unlocking profession-focused searches (Combat, Mining, Salvage, Engineering, etc.) to reduce late-game station-hopping.
+- **Retraining & Promotion Services**:
+  - Tier-scaled discount on Ship Captain promotion costs (vanilla `2.25×` hire cost), plus timed Academy training jobs using credits/materials for **Skill Retraining** (`OfficerData.RerollSkills`) and high-tier (T4/T5) **Rarity Promotion** (`OfficerData.UpgradeRarity`).
+- **UI & Ecosystem Integration**:
+  - Native `PlayerStationBuildPopup` card + T1–T5 previews, Station Window Academy operations panel (cap contributions, training slots, headhunting roster, active retraining jobs), Empire Outposts tab integration, and **EchoMonitor** Empire & Refining Web UI visibility.
