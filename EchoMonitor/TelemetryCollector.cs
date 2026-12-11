@@ -262,6 +262,7 @@ namespace EchoMonitor
                 return new EmpireStatus
                 {
                     Outposts = _cachedOutposts,
+                    AcademySummary = _cachedAcademySummary,
                     DepotCount = _cachedDepotCount,
                     DepotSpaceUsed = _cachedDepotSpaceUsed,
                     DepotCapacity = _cachedDepotCapacity,
@@ -281,6 +282,13 @@ namespace EchoMonitor
                     double used = st.materialStorage.spaceUsed;
                     double cap = st.materialStorage.capacity;
                     double fillPct = cap > 0 ? Math.Round((used / cap) * 100.0, 1) : 0.0;
+
+                    bool isCustomDepotOutpost = (int)st.stationType == 100;
+                    bool isCustomAcademyOutpost = (int)st.stationType == 101;
+                    if (isCustomDepotOutpost && st.useDepot)
+                    {
+                        depots.Add(st);
+                    }
 
                     SpaceStation activeDepot = SupplyNetwork.GetActiveDepot(st.system?.sector)
                         ?? SupplyNetwork.GetDepot(st.system?.sector);
@@ -311,6 +319,10 @@ namespace EchoMonitor
 
                     var stationState = PlayerStationStatus.Get(st);
                     var jobs = CollectOutpostJobs(st);
+                    if (isCustomAcademyOutpost)
+                    {
+                        AppendAcademyOutpostJobs(st.guid, jobs);
+                    }
                     bool hasStalled = PlayerStationStatus.HasStalledRepeatingJob(st)
                         || stationState == PlayerStationState.MissingMaterials
                         || stationState == PlayerStationState.StorageFull
@@ -322,18 +334,36 @@ namespace EchoMonitor
                         if (!jobs[ji].Stalled && !jobs[ji].Paused) activeJobs++;
                     }
 
+                    string stationTypeName = st.stationType.ToString();
+                    if ((int)st.stationType >= 100)
+                    {
+                        string translatedType = Translation.Translate("@PlayerStationType" + st.stationType);
+                        if (!string.IsNullOrEmpty(translatedType) && !translatedType.StartsWith("@"))
+                        {
+                            stationTypeName = translatedType;
+                        }
+                        else if (isCustomDepotOutpost)
+                        {
+                            stationTypeName = "Depot";
+                        }
+                        else if (isCustomAcademyOutpost)
+                        {
+                            stationTypeName = "Officer Academy";
+                        }
+                    }
+
                     status.Outposts.Add(new OutpostStorageInfo
                     {
                         StationGuid = st.guid ?? string.Empty,
                         Name = TranslateIfNeeded(st.name),
                         SectorName = TranslateIfNeeded(st.system?.sector?.name),
                         SystemName = TranslateIfNeeded(st.system?.name),
-                        StationType = st.stationType.ToString(),
+                        StationType = stationTypeName,
                         Tier = st.tier,
                         SpaceUsed = Math.Round(used, 1),
                         Capacity = Math.Round(cap, 1),
                         FillPct = fillPct,
-                        HasActiveDepot = activeDepot != null || gp.homeStation != null,
+                        HasActiveDepot = activeDepot != null || isCustomDepotOutpost || gp.homeStation != null,
                         LargestStackItemId = largestId,
                         LargestStackItemName = largestName,
                         LargestStackCount = largestCount,
@@ -346,6 +376,8 @@ namespace EchoMonitor
                 }
 
                 status.Outposts.Sort((a, b) => b.FillPct.CompareTo(a.FillPct));
+                status.AcademySummary = CollectAcademyEmpireSummary();
+                _cachedAcademySummary = status.AcademySummary;
 
                 // Also discover any configured supply depots across all sectors
                 if (GalaxyMapData.current != null)
@@ -446,6 +478,14 @@ namespace EchoMonitor
                         {
                             activeDepots.Add(dep);
                         }
+                    }
+                }
+
+                foreach (var ps in PlayerStation.GetAllOwned())
+                {
+                    if (ps != null && (int)ps.stationType == 100 && ps.useDepot && ps.materialStorage != null)
+                    {
+                        activeDepots.Add(ps);
                     }
                 }
 
@@ -1054,7 +1094,6 @@ namespace EchoMonitor
                 ElapsedHours = Math.Round(gp.elapsedTime / 3600.0, 4),
                 Credits = gp.credits,
                 VanguardMarks = gp.vanguardMarks,
-                WorkshopCredits = gp.salvageWorkshopShopCredit,
                 CommanderLevel = gp.commander != null ? gp.commander.level : 0,
                 CommanderXp = gp.commander != null ? (long)Math.Round(gp.commander.experience) : 0L,
                 CommanderProgressPct = gp.commander != null
@@ -1581,5 +1620,176 @@ namespace EchoMonitor
             string starter = gp.starterSpaceshipName ?? "Ship";
             return $"{cmdr}_{starter}";
         }
+
+        private AcademySummaryInfo _cachedAcademySummary;
+        private static bool _academyBridgeResolved;
+        private static System.Reflection.MethodInfo _academyGetEmpireSummaryMethod;
+        private static System.Reflection.MethodInfo _academyGetStationSummaryMethod;
+
+        private static void EnsureAcademyBridgeResolved()
+        {
+            if (_academyBridgeResolved) return;
+            _academyBridgeResolved = true;
+            try
+            {
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    var bridgeType = asm.GetType("CustomOutposts.Academy.OfficerAcademyTelemetryBridge", throwOnError: false);
+                    if (bridgeType != null)
+                    {
+                        _academyGetEmpireSummaryMethod = bridgeType.GetMethod("GetEmpireSummary", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                        _academyGetStationSummaryMethod = bridgeType.GetMethod("GetStationSummary", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+                // Optional integration — ignore if CustomOutposts is not installed.
+            }
+        }
+
+        private static AcademySummaryInfo CollectAcademyEmpireSummary()
+        {
+            EnsureAcademyBridgeResolved();
+            if (_academyGetEmpireSummaryMethod == null) return null;
+            try
+            {
+                if (_academyGetEmpireSummaryMethod.Invoke(null, null) is Dictionary<string, object> dict)
+                {
+                    int active = ReadDictInt(dict, "activeAcademies");
+                    if (active <= 0) return null;
+                    return new AcademySummaryInfo
+                    {
+                        ActiveAcademies = active,
+                        TotalOfficerCapBonus = ReadDictInt(dict, "totalOfficerCapBonus"),
+                        TotalCaptainCapBonus = ReadDictInt(dict, "totalCaptainCapBonus"),
+                        BestPromoteDiscountPct = ReadDictInt(dict, "bestPromoteDiscountPct"),
+                        TotalTrainingUsed = ReadDictInt(dict, "totalTrainingUsed"),
+                        TotalTrainingCapacity = ReadDictInt(dict, "totalTrainingCapacity"),
+                    };
+                }
+            }
+            catch
+            {
+                // Ignore reflective telemetry failures.
+            }
+            return null;
+        }
+
+        private static void AppendAcademyOutpostJobs(string stationGuid, List<OutpostJobInfo> jobs)
+        {
+            if (string.IsNullOrEmpty(stationGuid) || jobs == null) return;
+            EnsureAcademyBridgeResolved();
+            if (_academyGetStationSummaryMethod == null) return;
+            try
+            {
+                if (!(_academyGetStationSummaryMethod.Invoke(null, new object[] { stationGuid }) is Dictionary<string, object> dict))
+                    return;
+
+                bool active = ReadDictBool(dict, "active");
+                int trainUsed = ReadDictInt(dict, "trainingUsed");
+                int trainCap = ReadDictInt(dict, "trainingCapacity");
+                bool pausedLowCredits = ReadDictBool(dict, "trainingPausedLowCredits");
+
+                if (trainUsed > 0)
+                {
+                    jobs.Add(new OutpostJobInfo
+                    {
+                        JobType = "Academy",
+                        Name = pausedLowCredits
+                            ? $"Bench Training {trainUsed}/{trainCap} (Low Credits)"
+                            : $"Bench Training {trainUsed}/{trainCap}",
+                        ProgressPct = trainCap > 0 ? Math.Round(trainUsed * 100.0 / trainCap, 1) : 0.0,
+                        InitialAmount = 0,
+                        RemainingAmount = 0,
+                        Repeat = true,
+                        Paused = !active || pausedLowCredits,
+                        Stalled = pausedLowCredits,
+                    });
+
+                    if (dict.TryGetValue("trainees", out var traineesObj) && traineesObj is System.Collections.IEnumerable traineeList)
+                    {
+                        foreach (var item in traineeList)
+                        {
+                            if (!(item is Dictionary<string, object> t)) continue;
+                            string tName = ReadDictString(t, "name", "Officer");
+                            string tRole = ReadDictString(t, "role", "");
+                            int tLevel = ReadDictInt(t, "level");
+                            bool atCap = ReadDictBool(t, "atCap");
+                            double xpPct = ReadDictDouble(t, "xpPct");
+                            string label = string.IsNullOrEmpty(tRole)
+                                ? $"{tName} (Lv {tLevel}{(atCap ? " · Cap" : "")})"
+                                : $"{tName} [{tRole}] Lv {tLevel}{(atCap ? " (At Cap)" : "")}";
+                            jobs.Add(new OutpostJobInfo
+                            {
+                                JobType = "Trainee",
+                                Name = label,
+                                ProgressPct = xpPct,
+                                InitialAmount = 0,
+                                RemainingAmount = 0,
+                                Repeat = false,
+                                Paused = !active || pausedLowCredits,
+                                Stalled = pausedLowCredits,
+                            });
+                        }
+                    }
+                }
+
+                int candCount = ReadDictInt(dict, "candidateCount");
+                int headhuntCap = ReadDictInt(dict, "headhuntCapacity");
+                string focus = ReadDictString(dict, "headhuntFocus", "Any");
+                double nextScoutSec = ReadDictDouble(dict, "nextHeadhuntSeconds");
+                double refreshIntervalSec = ReadDictDouble(dict, "headhuntRefreshSeconds");
+                double scoutPct = refreshIntervalSec > 0.0
+                    ? Math.Round(Math.Max(0.0, Math.Min(100.0, (refreshIntervalSec - nextScoutSec) * 100.0 / refreshIntervalSec)), 1)
+                    : 0.0;
+                jobs.Add(new OutpostJobInfo
+                {
+                    JobType = "Headhunting",
+                    Name = $"Scouting ({focus}): {candCount}/{headhuntCap} ready",
+                    ProgressPct = scoutPct,
+                    InitialAmount = 0,
+                    RemainingAmount = 0,
+                    Repeat = true,
+                    Paused = !active,
+                    TimeRemainingSec = nextScoutSec,
+                });
+
+                if (ReadDictBool(dict, "hasRetrainingJob"))
+                {
+                    string who = ReadDictString(dict, "retrainingOfficerName", "Officer");
+                    string kind = ReadDictString(dict, "retrainingKind", "Retraining");
+                    double pct = ReadDictDouble(dict, "retrainingProgressPct");
+                    double eta = ReadDictDouble(dict, "retrainingEtaSeconds");
+                    jobs.Add(new OutpostJobInfo
+                    {
+                        JobType = "Retraining",
+                        Name = $"{kind}: {who}",
+                        ProgressPct = pct,
+                        InitialAmount = 1,
+                        RemainingAmount = 1,
+                        Paused = !active,
+                        TimeRemainingSec = eta,
+                    });
+                }
+            }
+            catch
+            {
+                // Ignore reflective telemetry failures.
+            }
+        }
+
+        private static int ReadDictInt(Dictionary<string, object> d, string key)
+            => d != null && d.TryGetValue(key, out var v) && v != null ? Convert.ToInt32(v) : 0;
+
+        private static bool ReadDictBool(Dictionary<string, object> d, string key)
+            => d != null && d.TryGetValue(key, out var v) && v != null && Convert.ToBoolean(v);
+
+        private static double ReadDictDouble(Dictionary<string, object> d, string key)
+            => d != null && d.TryGetValue(key, out var v) && v != null ? Convert.ToDouble(v) : 0.0;
+
+        private static string ReadDictString(Dictionary<string, object> d, string key, string fallback)
+            => d != null && d.TryGetValue(key, out var v) && v is string s && !string.IsNullOrEmpty(s) ? s : fallback;
     }
 }

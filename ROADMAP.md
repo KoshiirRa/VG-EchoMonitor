@@ -20,6 +20,7 @@ Planned features and milestone history for **VG-Modpack** — spanning the in-ga
 - **Milestone 15 (Complete — v0.6)** ✅ Cross-System Autopilot (`EchoEnhanced` & `EchoMonitor`) — Breadth-first cross-system POI fallback for Mining, Salvage, and Combat when the current system has no suitable POIs (and ECHO's `No Travel` toggle is off), with configurable max jumps, per-activity toggles, same-sector/discovered-only/skip-hostile safety filters, system level bounds, and a live **Cross-System** sub-tab in the EchoMonitor Web UI.
 - **Milestone 16 (Complete — v0.6)** ✅ Artificial "Global Depots" (`EchoEnhanced`, `EchoMonitor` & `EchoMonitorBot`) — Automated galaxy-wide resource consolidation via scheduled and on-demand self-cleaning one-off `CargoRoute`s, per-rule source scopes (`OutsideDestinationNetwork` default, `NpcStationsOnly`, `SpecificSources`, `AllUsableStations` respecting vanilla outpost keep-rules), full vanilla `MaterialSelection`, batch/fee/credit-reserve/destination-fill safeguards with in-flight cargo accounting, a live **Global Depots** Web UI sub-tab with preview and quick one-off sweep, and batched `EchoMonitorBot` Discord alerts.
 - **FleetSkills v1 (Complete)** ✅ Fleet Mining Skill Inheritance (`mods/FleetSkills/`) — Extends Commander **Mining** skill tree stat boosts, passive mastery bonuses, and behavioral skills (*Core Bleed*, *Yield Stacks / Resonance Yield*, *Combat Share*) to non-flagship player fleet ships, with BepInEx config toggles (`EnableMiningTree`, `IncludeMiningMastery`, `IncludeMiningBehaviors`, `DebugLogging`). *(Full dual-tree retool tracked in Milestone 20 below.)*
+- **Milestone 21 (Complete)** ✅ Officer Academy Outpost (`CustomOutposts` & `EchoMonitor`) — Second custom outpost type (`PlayerStationType` 101, `"academy"`) with T1–T5 Officer Roster (`+25..+150`) & Ship Captain (`+1..+6`) cap expansion (max 1/sector, default 3 empire-wide), manual passive bench training slots (`2..12`) with autopilot-free XP and credit-reserve tuition guard, periodic Officer Headhunting with T2+ Profession Focus & Scout Now cooldown, empire-wide Ship Captain promotion discount (`10%..50%`), timed Officer Skill Retraining (T2+) & fresh-roll Ship Captain Tree Retraining with `Regular`/`Drones` variant choice (T3+), T4/T5 reserve Ship Captain Implant Upgrades preserving existing `captainNodes`, native 4-subtab `StationOptionsWindow` UI, and read-only **EchoMonitor** Empire & Refining Web UI visibility.
 
 ---
 
@@ -80,18 +81,3 @@ Planned features and milestone history for **VG-Modpack** — spanning the in-ga
   - Native Commander skill tree auto-unlocking at Level 10 with Personal Fleet, earning Mastery XP from active Personal Fleet wingmen and carrier-deployed Hangar Bay fighters (`isCarrierFighter = true`).
   - 11 focused nodes covering personal fleet budget/ships, wingman & hangar fighter combat/defense/warp/logistics, flagship aura synergy, Ship Captain XP, boarding reinforcements, and **Keystone: Commander's Oversight** (inheriting 50% of the Commander's Mining & Salvaging tree stat boosts and special procs on wingmen and hangar fighters lacking a matching Ship Captain).
 - **Save Safety & Config**: Namespaced inline JSON keys (`fleetSkillsDoctrine` / `fleetSkillsWingCommander`) ignored safely by vanilla if uninstalled, soft-cap grandfathering on respec, and BepInEx config for feature toggles, global scale multiplier, and respec cost.
-
----
-
-### Milestone 21 (Planned — CustomOutposts & EchoMonitor) ⏳ — Officer Academy Outpost
-- Second custom outpost type built on `mods/CustomOutposts/` (`CustomOutpostRegistry` + vanilla-safe JSON persistence), serving as the dedicated **Officer & Ship Captain** counterpart to the vanilla Recruitment outpost.
-- **Roster & Captain Cap Expansion**:
-  - Raises the hardcoded vanilla Officer Roster cap (`200`) and Ship Captain cap (`PersonalShips + 5`) per active Academy, scaling across T1–T5 with configurable empire-wide placement limits (e.g. max 1 per sector / empire cap or diminishing returns) so placement stays strategic.
-- **Passive Bench Training**:
-  - Unassigned officers and reserve Ship Captains placed in tier-scaled training slots earn passive XP over time (up to a configurable level cap relative to the Commander's level), keeping benched personnel progression-ready without stepping on `FleetSkills` active-duty XP bonuses.
-- **Officer Headhunting / Talent Pipeline**:
-  - Periodically scouts hireable officer candidates directly at the Academy, with T1–T5 improving rarity odds and unlocking profession-focused searches (Combat, Mining, Salvage, Engineering, etc.) to reduce late-game station-hopping.
-- **Retraining & Promotion Services**:
-  - Tier-scaled discount on Ship Captain promotion costs (vanilla `2.25×` hire cost), plus timed Academy training jobs using credits/materials for **Skill Retraining** (`OfficerData.RerollSkills`) and high-tier (T4/T5) **Rarity Promotion** (`OfficerData.UpgradeRarity`).
-- **UI & Ecosystem Integration**:
-  - Native `PlayerStationBuildPopup` card + T1–T5 previews, Station Window Academy operations panel (cap contributions, training slots, headhunting roster, active retraining jobs), Empire Outposts tab integration, and **EchoMonitor** Empire & Refining Web UI visibility.

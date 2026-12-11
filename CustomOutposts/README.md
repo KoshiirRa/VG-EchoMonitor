@@ -1,0 +1,39 @@
+# CustomOutposts (Vanguard Galaxy BepInEx 5 Mod)
+
+Extensible custom player outpost framework for **Vanguard Galaxy** (Unity 6 Mono, `netstandard2.1`), featuring the **Depot Outpost** and **Officer Academy Outpost**.
+
+## Features
+
+### Extensible Outpost Framework (`Core/`)
+- `CustomOutpostDefinition` + `CustomOutpostRegistry` map high, non-colliding `PlayerStationType` enum IDs (`100+`) to declarative outpost definitions (display name, build card description, accent color, icon fallback, signature part, tier storage/stats, tier upgrade rows, tooltips, status, and removal hooks).
+- **Vanilla-Safe Save Persistence** (`CustomOutpostSavePatches`): serializes a valid vanilla fallback (`ConstructionYard`) in `stationType` alongside `"customOutpostType": "<id>"` for both `PlayerStation` and `PendingStationConstruction`. Uninstalling the mod never breaks save loading or loses stored materials.
+
+### Depot Outpost (`Depot/`)
+- **Additional Active Supply Depot**: Integrates directly into `SupplyNetwork` alongside conquered `ConquestStation` depots. Outposts export to and pull materials from the nearest reachable depot with automatic spillover.
+- **Tier Progression (T1–T5, configurable in `BepInEx/config/CustomOutposts.cfg`)**:
+  - **Storage**: `500,000` / `1,000,000` / `1,500,000` / `2,000,000` / `3,000,000` m³
+  - **Sector Reach**: Home sector (T1–T3), `+1 neighbor sector hop` (T4), `+2 neighbor sector hops` (T5)
+- **Transitive Cross-Sector Bridging**: At T4/T5, Depot Outposts directly serve outposts in neighboring sectors and transitively bridge overlapping sector depot clusters into a shared regional/galaxy logistics network.
+- **Placement & Operations**: Standard outpost build/upgrade costs & durations (Signature Part: `Bulkhead`), counts toward the 2-outpost-per-system cap, max 1 Depot Outpost per system (configurable). Stays active at current tier while upgrading, pauses if raided or toggled off, and redirects incoming convoys if dismantled or destroyed.
+- **UI & Ecosystem**: Native `PlayerStationBuildPopup` card, upgrade preview rows, Station Window live status & toggle, **Empire Depots** tab cards, Galaxy Map Supply Depots ring highlight, and **EchoMonitor** Empire & Refining visibility.
+
+### Officer Academy Outpost (`Academy/`)
+- **Placement & Cap Expansion (T1–T5, configurable in `BepInEx/config/CustomOutposts.cfg`)**:
+  - Max 1 per sector, configurable empire cap (default 3), linear per-tier bonuses: `+25 / +50 / +75 / +100 / +150` Officer Roster cap (above vanilla 200) and `+1 / +2 / +3 / +4 / +6` Ship Captain cap (above vanilla `PersonalShips + 5`). Pauses if raided; soft-cap grandfathered if lost or dismantled.
+- **Passive Bench Training**:
+  - Manual tier-scaled slots (`2 / 4 / 6 / 8 / 12`) for unassigned officers and reserve Ship Captains earning autopilot-penalty-free XP/min up to `CommanderLevel - TrainingLevelOffset`, with small credit tuition upkeep (pauses cleanly below credit reserve).
+- **Officer Headhunting**:
+  - Periodically scouts `2 / 3 / 4 / 5 / 6` hireable officer candidates with tier-improved rarity odds, Profession Focus unlocked at T2+, and a paid **Scout Now** refresh with cooldown.
+- **Retraining & Ship Captain Services**:
+  - Highest active Academy grants an empire-wide Ship Captain promotion cost discount (`10% / 20% / 30% / 40% / 50%` off vanilla `2.25×`).
+  - Timed **Officer Skill Retraining** (T2+, `RerollSkills`) and non-deterministic **Ship Captain Tree Retraining** (T3+, choosing both `ShipCaptainTreeType` and `Regular`/`Drones` variant) for unassigned personnel.
+  - **Reserve Ship Captain Implant Upgrades** (T4 up to Exotic, T5 up to Legendary) consuming vanilla Officer Upgrade Implants while preserving existing `captainNodes` and appending newly unlocked higher-rarity slots.
+- **UI & Ecosystem**: Native 4-subtab `OfficerAcademyOperationsSection` inside `StationOptionsWindow` (**Overview**, **Training**, **Headhunting**, **Retraining & Implants**) with paged officer pickers, vanilla-safe `"academyData"` JSON persistence, and read-only **EchoMonitor** Empire & Refining visibility.
+
+## Building (via `dev-vm`)
+
+```bash
+dotnet build mods/CustomOutposts/CustomOutposts.csproj -c Release -p:GameManagedDir=/home/marty/projects/vanguard-galaxy/Managed
+```
+
+Output DLL: `bin/Release/netstandard2.1/CustomOutposts.dll` (does not bundle game DLLs).

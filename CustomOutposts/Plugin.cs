@@ -1,0 +1,42 @@
+using BepInEx;
+using BepInEx.Logging;
+using CustomOutposts.Academy;
+using CustomOutposts.Core;
+using CustomOutposts.Depot;
+using HarmonyLib;
+
+namespace CustomOutposts;
+
+[BepInPlugin(MyPluginInfo.PLUGIN_GUID, MyPluginInfo.PLUGIN_NAME, MyPluginInfo.PLUGIN_VERSION)]
+public sealed class Plugin : BaseUnityPlugin
+{
+    internal static ManualLogSource Log { get; private set; }
+    internal static DepotOutpostConfig DepotConfig { get; private set; }
+    internal static DepotOutpostDefinition DepotDefinition { get; private set; }
+    internal static OfficerAcademyConfig AcademyConfig { get; private set; }
+    internal static OfficerAcademyDefinition AcademyDefinition { get; private set; }
+
+    private Harmony _harmony;
+
+    private void Awake()
+    {
+        Log = Logger;
+        DepotConfig = new DepotOutpostConfig(Config);
+        DepotDefinition = new DepotOutpostDefinition(DepotConfig);
+        AcademyConfig = new OfficerAcademyConfig(Config);
+        AcademyDefinition = new OfficerAcademyDefinition(AcademyConfig);
+
+        CustomOutpostRegistry.Register(DepotDefinition);
+        CustomOutpostRegistry.Register(AcademyDefinition);
+
+        _harmony = new Harmony(MyPluginInfo.PLUGIN_GUID);
+        _harmony.PatchAll();
+
+        Log.LogInfo($"Plugin {MyPluginInfo.PLUGIN_GUID} v{MyPluginInfo.PLUGIN_VERSION} loaded ({CustomOutpostRegistry.All.Count} custom outpost type(s) registered).");
+    }
+
+    private void OnDestroy()
+    {
+        _harmony?.UnpatchSelf();
+    }
+}

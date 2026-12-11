@@ -2901,6 +2901,9 @@
         '<div class="kpi-card"><div class="kpi-label">Refined Output</div><div class="kpi-value mono">' + fmtNum(act.refinedTotal || 0) + '</div><div class="kpi-sub neu">ore units refined</div></div>' +
         '<div class="kpi-card"><div class="kpi-label">Trade Profit</div><div class="kpi-value mono ' + deltaClass(act.tradeProfit || 0) + '">' + fmtSigned(act.tradeProfit || 0) + '</div><div class="kpi-sub neu">' + fmtNum(act.tradeRuns || 0) + ' runs | Sales: ' + fmtNum(act.stationSalesCredits || 0) + ' cr</div></div>' +
         '<div class="kpi-card"><div class="kpi-label">Outpost Produced</div><div class="kpi-value mono">' + fmtNum(act.outpostProducedTotal || 0) + '</div><div class="kpi-sub neu">Crafted: ' + fmtNum(act.craftedTotal || 0) + '</div></div>' +
+        (emp.academySummary && emp.academySummary.activeAcademies > 0
+          ? '<div class="kpi-card"><div class="kpi-label">Officer Academies (' + emp.academySummary.activeAcademies + ')</div><div class="kpi-value mono">+' + emp.academySummary.totalOfficerCapBonus + ' Off · +' + emp.academySummary.totalCaptainCapBonus + ' Cap</div><div class="kpi-sub neu">Bench ' + emp.academySummary.totalTrainingUsed + '/' + emp.academySummary.totalTrainingCapacity + ' · Promo -' + emp.academySummary.bestPromoteDiscountPct + '%</div></div>'
+          : '') +
       '</div>';
 
     // 2. Outpost Storage & Job Status
@@ -2955,7 +2958,8 @@
         if (jobs.length > 0) {
           jobsHtml = jobs.map((jb) => {
             const jPct = Number(jb.progressPct || 0);
-            const jColor = jb.stalled ? "#ef4444" : (jb.paused || jb.awaitingSupplies ? "#f59e0b" : "#22c55e");
+            const isTrainee = jb.jobType === "Trainee";
+            const jColor = jb.stalled ? "#ef4444" : (jb.paused || jb.awaitingSupplies ? "#f59e0b" : (isTrainee && jPct < 100 ? "#38bdf8" : "#22c55e"));
             const tags = [];
             if (jb.repeat) tags.push("↻");
             if (jb.stalled) tags.push('<span style="color:#f87171;font-weight:600">STALLED</span>');
@@ -2965,12 +2969,14 @@
               ? ' <span class="neu">(' + fmtNum(jb.remainingAmount) + '/' + fmtNum(jb.initialAmount) + ')</span>'
               : '';
             const etaTxt = fmtJobEta(jb.timeRemainingSec);
-            return '<div style="margin-top:5px">' +
-              '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px">' +
+            const wrapStyle = isTrainee ? 'margin-top:3px;margin-left:10px;opacity:0.92' : 'margin-top:5px';
+            const barHeight = isTrainee ? '3px' : '4px';
+            return '<div style="' + wrapStyle + '">' +
+              '<div style="display:flex;justify-content:space-between;gap:8px;font-size:' + (isTrainee ? '10.5px' : '11px') + '">' +
                 '<span>' + esc(jb.name || jb.jobType) + qtyTxt + (tags.length ? ' ' + tags.join(' ') : '') + '</span>' +
                 '<span class="mono neu">' + jPct.toFixed(0) + '%' + (etaTxt ? ' · ' + etaTxt : '') + '</span>' +
               '</div>' +
-              '<div style="height:4px;background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;margin-top:2px">' +
+              '<div style="height:' + barHeight + ';background:rgba(255,255,255,0.08);border-radius:2px;overflow:hidden;margin-top:2px">' +
                 '<div style="height:100%;width:' + Math.min(100, jPct).toFixed(1) + '%;background:' + jColor + '"></div>' +
               '</div>' +
             '</div>';

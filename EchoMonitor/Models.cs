@@ -92,7 +92,6 @@ namespace EchoMonitor
         public double ElapsedHours { get; set; }
         public long Credits { get; set; }
         public long VanguardMarks { get; set; }
-        public long WorkshopCredits { get; set; }
         public Dictionary<string, int> DogTagsByType { get; set; } = new Dictionary<string, int>();
         public Dictionary<string, int> Reputation { get; set; } = new Dictionary<string, int>();
         public int CommanderLevel { get; set; }
@@ -158,8 +157,6 @@ namespace EchoMonitor
         public long CreditsDelta { get; set; }
         public long VanguardMarks { get; set; }
         public long MarksDelta { get; set; }
-        public long WorkshopCredits { get; set; }
-        public long WorkshopCreditsDelta { get; set; }
         public int DogTags { get; set; }
         public int DogTagsDelta { get; set; }
         public int DogTagsVmDelta { get; set; }
@@ -212,7 +209,6 @@ namespace EchoMonitor
         public string Size { get; set; } = string.Empty;
         public string EquipmentType { get; set; } = string.Empty;
         public int Gained { get; set; }
-        public string TriggerSource { get; set; } = "loot";
         public List<string> Substats { get; set; } = new List<string>();
         public List<ModuleAspectInfo> Aspects { get; set; } = new List<ModuleAspectInfo>();
     }
@@ -269,7 +265,6 @@ namespace EchoMonitor
         public long Credits { get; set; }
         public long CreditsPerHour { get; set; }
         public long VanguardMarks { get; set; }
-        public long WorkshopCredits { get; set; }
         public int DogTags { get; set; }
         public int DogTagsVm { get; set; }
         public int CommanderLevel { get; set; }
@@ -439,9 +434,20 @@ namespace EchoMonitor
         public Dictionary<string, int> CraftedByItem { get; set; } = new Dictionary<string, int>();
     }
 
+    public sealed class AcademySummaryInfo
+    {
+        public int ActiveAcademies { get; set; }
+        public int TotalOfficerCapBonus { get; set; }
+        public int TotalCaptainCapBonus { get; set; }
+        public int BestPromoteDiscountPct { get; set; }
+        public int TotalTrainingUsed { get; set; }
+        public int TotalTrainingCapacity { get; set; }
+    }
+
     public sealed class EmpireStatus
     {
         public List<OutpostStorageInfo> Outposts { get; set; } = new List<OutpostStorageInfo>();
+        public AcademySummaryInfo AcademySummary { get; set; }
         public int DepotCount { get; set; }
         public double DepotSpaceUsed { get; set; }
         public double DepotCapacity { get; set; }
