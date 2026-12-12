@@ -87,13 +87,13 @@ public sealed class OfficerAcademyConfig
             "Comma-separated credit cost to trigger an immediate Scout Now refresh for Tiers 1-5.");
         RarityWeightsTier1 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier1", "55,35,9,1,0",
             "Tier 1 headhunting rarity weights (Standard,Enhanced,HighGrade,Exotic,Legendary).");
-        RarityWeightsTier2 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier2", "35,42,18,4.5,0.5",
+        RarityWeightsTier2 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier2", "35,42,18,5,0",
             "Tier 2 headhunting rarity weights (Standard,Enhanced,HighGrade,Exotic,Legendary).");
-        RarityWeightsTier3 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier3", "18,38,30,12,2",
+        RarityWeightsTier3 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier3", "18,38,31,13,0",
             "Tier 3 headhunting rarity weights (Standard,Enhanced,HighGrade,Exotic,Legendary).");
-        RarityWeightsTier4 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier4", "6,26,38,24,6",
+        RarityWeightsTier4 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier4", "6,26,40,28,0",
             "Tier 4 headhunting rarity weights (Standard,Enhanced,HighGrade,Exotic,Legendary).");
-        RarityWeightsTier5 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier5", "0,16,36,34,14",
+        RarityWeightsTier5 = config.Bind("OfficerAcademy.Headhunting", "RarityWeightsTier5", "0,16,42,42,0",
             "Tier 5 headhunting rarity weights (Standard,Enhanced,HighGrade,Exotic,Legendary).");
 
         PromoteDiscountByTier = config.Bind("OfficerAcademy.Services", "PromoteDiscountByTier", "0.10,0.20,0.30,0.40,0.50",
@@ -177,31 +177,27 @@ public sealed class OfficerAcademyConfig
                 { Rarity.Standard, 35f },
                 { Rarity.Enhanced, 42f },
                 { Rarity.HighGrade, 18f },
-                { Rarity.Exotic, 4.5f },
-                { Rarity.Legendary, 0.5f },
+                { Rarity.Exotic, 5f },
             },
             3 => new Dictionary<Rarity, float>
             {
                 { Rarity.Standard, 18f },
                 { Rarity.Enhanced, 38f },
-                { Rarity.HighGrade, 30f },
-                { Rarity.Exotic, 12f },
-                { Rarity.Legendary, 2f },
+                { Rarity.HighGrade, 31f },
+                { Rarity.Exotic, 13f },
             },
             4 => new Dictionary<Rarity, float>
             {
                 { Rarity.Standard, 6f },
                 { Rarity.Enhanced, 26f },
-                { Rarity.HighGrade, 38f },
-                { Rarity.Exotic, 24f },
-                { Rarity.Legendary, 6f },
+                { Rarity.HighGrade, 40f },
+                { Rarity.Exotic, 28f },
             },
             _ => new Dictionary<Rarity, float>
             {
                 { Rarity.Enhanced, 16f },
-                { Rarity.HighGrade, 36f },
-                { Rarity.Exotic, 34f },
-                { Rarity.Legendary, 14f },
+                { Rarity.HighGrade, 42f },
+                { Rarity.Exotic, 42f },
             },
         };
     }

@@ -141,14 +141,17 @@ public sealed class AcademyLogicTests
     }
 
     [Fact]
-    public void RarityWeights_IncreaseLegendaryOddsAcrossTiers()
+    public void RarityWeights_ZeroLegendaryAndIncreaseExoticOddsAcrossTiers()
     {
-        var t1 = OfficerAcademyConfig.GetRarityWeights(1);
-        var t5 = OfficerAcademyConfig.GetRarityWeights(5);
-
-        Assert.False(t1.ContainsKey(Rarity.Legendary));
-        Assert.True(t5.TryGetValue(Rarity.Legendary, out float t5Leg) && t5Leg > 0f);
-        Assert.False(t5.ContainsKey(Rarity.Standard));
+        float prevExotic = 0f;
+        for (int tier = 1; tier <= 5; tier++)
+        {
+            var weights = OfficerAcademyConfig.GetRarityWeights(tier);
+            Assert.False(weights.ContainsKey(Rarity.Legendary));
+            Assert.True(weights.TryGetValue(Rarity.Exotic, out float exotic) && exotic > prevExotic);
+            prevExotic = exotic;
+        }
+        Assert.False(OfficerAcademyConfig.GetRarityWeights(5).ContainsKey(Rarity.Standard));
     }
 
     [Fact]
